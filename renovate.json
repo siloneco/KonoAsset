@@ -27,6 +27,19 @@
       "matchFileNames": ["src-backend/**/Cargo.toml"]
     },
     {
+      "groupName": "[Tauri] Update dependencies",
+      "matchManagers": ["cargo", "npm"],
+      "matchPackageNames": [
+        "tauri",
+        "tauri-build",
+        "tauri-plugin-dialog",
+        "@tauri-apps/api",
+        "@tauri-apps/cli",
+        "@tauri-apps/plugin-dialog"
+      ],
+      "separateMajorMinor": false
+    },
+    {
       "groupName": "[CI/CD] Update dependencies",
       "matchFileNames": [".github/workflows/**/*.yml"],
       "matchManagers": ["github-actions"],
