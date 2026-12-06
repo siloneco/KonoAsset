@@ -5,9 +5,9 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/build-test.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
+        - 'actions/setup-node@v7.2.0'
         - 'dtolnay/rust-toolchain@master'
-        - 'pnpm/setup@v3.1.1'
+        - 'pnpm/setup@v3.2.0'
         - 'swatinem/rust-cache@v2.9.3'
         - 'tauri-apps/tauri-action@v1.0.0'
     '.github/workflows/cargo-test.yml':
@@ -16,29 +16,29 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/e2e-test.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
+        - 'actions/setup-node@v7.2.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'dtolnay/rust-toolchain@master'
-        - 'pnpm/setup@v3.1.1'
+        - 'pnpm/setup@v3.2.0'
         - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/frontend-code-style.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
-        - 'pnpm/setup@v3.1.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'pnpm/setup@v3.2.0'
     '.github/workflows/frontend-test.yml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/setup-node@v7.1.0'
-        - 'pnpm/setup@v3.1.1'
+        - 'actions/setup-node@v7.2.0'
+        - 'pnpm/setup@v3.2.0'
     '.github/workflows/locales-test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'actions/setup-node@v7.1.0'
+        - 'actions/setup-node@v7.2.0'
         - 'crazy-max/ghaction-virustotal@v5.0.0'
         - 'dtolnay/rust-toolchain@master'
-        - 'pnpm/setup@v3.1.1'
+        - 'pnpm/setup@v3.2.0'
         - 'ryand56/r2-upload-action@v1.5'
         - 'swatinem/rust-cache@v2.9.3'
         - 'tauri-apps/tauri-action@v1.0.0'
@@ -46,7 +46,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/version-check.yml':
         - 'actions/checkout@v7.0.1'
-        - 'mikefarah/yq@v4.54.1'
+        - 'mikefarah/yq@v4.54.3'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -58,9 +58,9 @@ dependencies:
         commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
         owner_id: 44036562
         repo_id: 205262760
-    'actions/setup-node@v7.1.0':
-        ref: 'v7.1.0'
-        commit: 'sha1-949feb2413d6458794dcd2491c4babbbce0c15c1'
+    'actions/setup-node@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
     'actions/upload-artifact@v7.0.2':
@@ -78,14 +78,14 @@ dependencies:
         commit: 'sha1-df2a88e9fe4098bad09cb42c3dec7187f15861fc'
         owner_id: 1940490
         repo_id: 260749683
-    'mikefarah/yq@v4.54.1':
-        ref: 'v4.54.1'
-        commit: 'sha1-504fc38780cc46be8444ea1b72fb55919fc0bfb0'
+    'mikefarah/yq@v4.54.3':
+        ref: 'v4.54.3'
+        commit: 'sha1-f2944b823f84906a127dbd29e4c2a3e60c4e550e'
         owner_id: 1151925
         repo_id: 43225113
-    'pnpm/setup@v3.1.1':
-        ref: 'v3.1.1'
-        commit: 'sha1-a0881977cd8ea73b1ed212236c99ca10dcc80cf4'
+    'pnpm/setup@v3.2.0':
+        ref: 'v3.2.0'
+        commit: 'sha1-731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1'
         owner_id: 21320719
         repo_id: 1235693694
     'ryand56/r2-upload-action@v1.5':
