@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - "src-backend/**"
+      - "src/lib/bindings.ts"
       - "changelog.json"
       - "rust-toolchain.toml"
       - ".github/workflows/cargo-test.yml"
@@ -18,6 +19,7 @@ on:
       - synchronize
     paths:
       - "src-backend/**"
+      - "src/lib/bindings.ts"
       - "changelog.json"
       - "rust-toolchain.toml"
       - ".github/workflows/cargo-test.yml"
@@ -57,3 +59,10 @@ jobs:
       - name: Run Test
         working-directory: src-backend
         run: cargo test --locked --all-features
+
+      - name: Regenerate TypeScript bindings
+        working-directory: src-backend
+        run: cargo test --locked --all-features -p konoasset --lib tests::regenerate_bindings -- --ignored --exact
+
+      - name: Check TypeScript bindings for changes
+        run: git diff --exit-code HEAD -- src/lib/bindings.ts

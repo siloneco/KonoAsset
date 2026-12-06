@@ -23,7 +23,7 @@ use tauri_plugin_window_state::{StateFlags, WindowExt};
 use tauri_specta::{Event, collect_events};
 use updater::update_handler::{UpdateHandler, UpdateProgress};
 
-#[cfg(all(debug_assertions, not(feature = "e2e")))]
+#[cfg(any(test, all(debug_assertions, not(feature = "e2e"))))]
 use specta_typescript::Typescript;
 
 mod adapter;
@@ -40,9 +40,8 @@ mod e2e;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    let builder = generate_tauri_specta_builder()
+fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
+    generate_tauri_specta_builder()
         .events(collect_events![
             ProgressEvent,
             TaskStatusChanged,
@@ -50,15 +49,25 @@ pub fn run() {
             UpdateProgress,
             AssetVolumeEstimatedEvent,
         ])
-        .dangerously_cast_bigints_to_number();
+        .dangerously_cast_bigints_to_number()
+}
 
-    #[cfg(all(debug_assertions, not(feature = "e2e")))]
+#[cfg(any(test, all(debug_assertions, not(feature = "e2e"))))]
+fn export_bindings(builder: &tauri_specta::Builder<tauri::Wry>) {
     builder
         .export(
             Typescript::default().header("/* eslint-disable */\n// @ts-nocheck"),
-            "../../src/lib/bindings.ts",
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../src/lib/bindings.ts"),
         )
         .expect("Failed to export typescript bindings");
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let builder = specta_builder();
+
+    #[cfg(all(debug_assertions, not(feature = "e2e")))]
+    export_bindings(&builder);
 
     let tauri_builder = tauri::Builder::default();
 
@@ -344,4 +353,15 @@ fn cleanup_images_dir(data_dir: &PathBuf) {
 
 fn arc_mutex<T>(value: T) -> Arc<Mutex<T>> {
     Arc::new(Mutex::new(value))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{export_bindings, specta_builder};
+
+    #[test]
+    #[ignore = "regenerates src/lib/bindings.ts"]
+    fn regenerate_bindings() {
+        export_bindings(&specta_builder());
+    }
 }
