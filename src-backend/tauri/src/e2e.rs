@@ -36,7 +36,35 @@ pub fn create_window(app: &tauri::App) -> tauri::Result<()> {
         builder
     };
 
+    #[cfg(windows)]
+    builder.build()?.with_webview(|webview| {
+        if let Err(error) = write_webview_process_ids(webview) {
+            log::error!("Failed to record E2E WebView2 process IDs: {error}");
+        }
+    })?;
+
+    #[cfg(not(windows))]
     builder.build()?;
+
+    Ok(())
+}
+
+#[cfg(windows)]
+fn write_webview_process_ids(
+    webview: tauri::webview::PlatformWebview,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut browser_pid = 0;
+    // SAFETY: with_webview runs on the UI thread that owns the controller.
+    unsafe {
+        webview
+            .controller()
+            .CoreWebView2()?
+            .BrowserProcessId(&mut browser_pid)?;
+    }
+    let path = root().join("webview-pids");
+    let temp_path = path.with_extension("tmp");
+    std::fs::write(&temp_path, format!("{},{browser_pid}", std::process::id()))?;
+    std::fs::rename(temp_path, path)?;
     Ok(())
 }
 

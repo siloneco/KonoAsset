@@ -64,6 +64,20 @@ async function driverPorts() {
   }
 }
 
+async function waitForProcessExit(pid: number) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    try {
+      process.kill(pid, 0)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ESRCH') return
+      throw error
+    }
+    await setTimeout(50)
+  }
+  throw new Error(`Process ${pid} did not exit before restarting the app`)
+}
+
 /** Start a fresh real application and WebDriver session for each test. */
 export async function startApp(
   t: TestContext,
@@ -252,7 +266,38 @@ export async function startApp(
     root,
     // A new WebDriver session launches a new Rust process with the same isolated data.
     restart: async () => {
-      await resources.browser!.deleteSession()
+      const previous = resources.browser!
+      const processIdsPath = path.join(root, 'webview-pids')
+      let processIds: number[] = []
+      if (process.platform === 'win32') {
+        await previous.waitUntil(
+          () =>
+            access(processIdsPath).then(
+              () => true,
+              () => false,
+            ),
+          {
+            timeout: 5_000,
+            timeoutMsg: 'WebView2 process IDs were not recorded',
+          },
+        )
+        processIds = (await readFile(processIdsPath, 'utf8'))
+          .split(',')
+          .map(Number)
+        if (
+          processIds.length !== 2 ||
+          processIds.some((pid) => !Number.isSafeInteger(pid) || pid <= 0)
+        ) {
+          throw new Error('Invalid WebView2 process IDs')
+        }
+      }
+      await previous.deleteSession()
+      resources.browser = undefined
+      if (processIds.length) {
+        // EdgeDriver reads the same profile on restart. Wait for its previous owners to exit.
+        await Promise.all(processIds.map(waitForProcessExit))
+        await rm(processIdsPath)
+      }
       return connect()
     },
     readPreference: async () =>
