@@ -28,14 +28,18 @@
     },
     {
       "groupName": "[Tauri] Update dependencies",
-      "matchManagers": ["cargo", "npm"],
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["tauri", "tauri-build", "tauri-plugin-*"],
+      "rangeStrategy": "bump",
+      "separateMajorMinor": false
+    },
+    {
+      "groupName": "[Tauri] Update dependencies",
+      "matchManagers": ["npm"],
       "matchPackageNames": [
-        "tauri",
-        "tauri-build",
-        "tauri-plugin-dialog",
         "@tauri-apps/api",
         "@tauri-apps/cli",
-        "@tauri-apps/plugin-dialog"
+        "@tauri-apps/plugin-*"
       ],
       "separateMajorMinor": false
     },
