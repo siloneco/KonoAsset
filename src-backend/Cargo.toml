@@ -24,16 +24,16 @@ task = { path = "./crates/task", version = "0.0.0" }
 zip = { path = "./crates/zip", version = "0.0.0" }
 
 # Crates for building Tauri app
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 # Tauri crates
-tauri = { version = "2.11.5", features = ["protocol-asset"] }
-tauri-plugin-shell = "2"
-tauri-plugin-deep-link = "2"
-tauri-plugin-dialog = "2"
-tauri-plugin-single-instance = {version = "2", features = ["deep-link"] }
-tauri-plugin-updater = "2"
-tauri-plugin-window-state = "2"
+tauri = { version = "2.13.0", features = ["protocol-asset"] }
+tauri-plugin-shell = "2.6.0"
+tauri-plugin-deep-link = "2.6.3"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-single-instance = {version = "2.5.5", features = ["deep-link"] }
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-window-state = "2.5.1"
 
 # External crates
 tokio = { version = "1", features = ["process", "macros"] }
