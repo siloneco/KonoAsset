@@ -38,7 +38,7 @@ jobs:
     name: Run Windows E2E Tests
     # WebView2 automation on Server 2025 has an upstream regression:
     # https://github.com/actions/runner-images/issues/14738
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 45
     env:
       TAURI_DRIVER_VERSION: "2.1.0"
