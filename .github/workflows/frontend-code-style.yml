@@ -42,11 +42,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
           package-manager-cache: false
-      - uses: pnpm/setup@v3.1.1
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
           save-cache: false
