@@ -20,10 +20,35 @@ pub fn configure_context(mut context: tauri::Context<tauri::Wry>) -> tauri::Cont
 }
 
 pub fn create_window(app: &tauri::App) -> tauri::Result<()> {
-    tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
-        .data_directory(root().join("webview"))
-        .build()?;
+    let builder = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+        .data_directory(root().join("webview"));
+
+    #[cfg(windows)]
+    let builder = if let Some(port) = edge_driver_debugging_port() {
+        // Runtime 150+ ignores WebView2 environment overrides in elevated processes.
+        // Pass the driver's port through the builder and retain Wry's default arguments.
+        // https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645
+        builder.additional_browser_args(&format!(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+             --autoplay-policy=no-user-gesture-required --remote-debugging-port={port}"
+        ))
+    } else {
+        builder
+    };
+
+    builder.build()?;
     Ok(())
+}
+
+#[cfg(windows)]
+fn edge_driver_debugging_port() -> Option<u16> {
+    std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
+        .ok()?
+        .split_ascii_whitespace()
+        .rev()
+        .find_map(|arg| arg.strip_prefix("--remote-debugging-port="))?
+        .parse()
+        .ok()
 }
 
 // Replace only the native picker boundary. The renderer still uses plugin-dialog

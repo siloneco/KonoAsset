@@ -25,7 +25,10 @@ type VersionedPreference = {
 }
 
 type TauriCapabilities = Parameters<typeof remote>[0]['capabilities'] & {
-  'tauri:options': { application: string }
+  'tauri:options': {
+    application: string
+    webviewOptions?: { userDataFolder: string }
+  }
 }
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url))
@@ -212,7 +215,13 @@ export async function startApp(
     await setTimeout(100)
   }
 
-  const capabilities: TauriCapabilities = { 'tauri:options': { application } }
+  const tauriOptions: TauriCapabilities['tauri:options'] = { application }
+  if (process.platform === 'win32') {
+    // EdgeDriver looks for DevToolsActivePort in the profile it requests.
+    tauriOptions.webviewOptions = { userDataFolder: path.join(root, 'webview') }
+  }
+  const capabilities: TauriCapabilities = { 'tauri:options': tauriOptions }
+
   const connect = async () => {
     const browser = await remote({
       hostname: '127.0.0.1',
