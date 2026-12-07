@@ -10,15 +10,11 @@ where
         return Err("File or directory does not exist".into());
     }
 
-    if path.is_dir() {
-        let result = opener::open(path);
-
-        return match result {
-            Ok(_) => Ok(()),
-            Err(e) => Err(e.to_string()),
-        };
+    let result = if path.is_dir() {
+        opener::open(path)
     } else {
-        showfile::show_path_in_file_manager(path);
-        return Ok(());
-    }
+        opener::reveal(path)
+    };
+
+    result.map_err(|e| e.to_string())
 }
