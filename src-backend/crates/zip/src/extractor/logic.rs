@@ -1,7 +1,7 @@
 use std::{
     fs, io,
     mem::DropGuard,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
     sync::{
         Mutex,
         atomic::{AtomicUsize, Ordering},
@@ -291,20 +291,18 @@ fn sanitize_name(name: &str) -> String {
 }
 
 fn checked_path(dest: &Path, filename: &str) -> Result<PathBuf> {
-    let path = std::path::absolute(dest.join(filename))?;
-    let path_str = path.to_str().ok_or_else(|| {
-        ZipExtractError::Unknown(format!(
-            "Failed to get absolute path as string: {}",
-            path.display()
-        ))
-    })?;
-    let dest_str = dest.to_str().ok_or_else(|| {
-        ZipExtractError::Unknown(format!(
-            "Failed to get destination path as string: {}",
-            dest.display()
-        ))
-    })?;
-    if !path_str.starts_with(dest_str) {
+    let relative = Path::new(filename);
+    if relative
+        .components()
+        .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        return Err(ZipExtractError::Unknown(format!(
+            "Invalid path: {filename}"
+        )));
+    }
+
+    let path = dest.join(relative);
+    if !path.starts_with(dest) {
         return Err(ZipExtractError::Unknown(format!(
             "Invalid path: {}",
             path.display()
@@ -499,6 +497,33 @@ mod tests {
 
         extract_at(&src, &dest).await.unwrap_err();
 
+        assert!(!dest.exists());
+        let mut left: Vec<_> = fs::read_dir(tmp.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        left.sort();
+        assert_eq!(left, ["archive.zip"]);
+    }
+
+    #[tokio::test]
+    async fn rejects_absolute_path_that_shares_dest_prefix() {
+        let tmp = TestDir::new("prefix");
+        let src = tmp.path().join("archive.zip");
+        let dest = tmp.path().join("extract");
+        let outside = tmp.path().join("extract-evil").join("pwned.txt");
+        let entry = outside.to_str().unwrap();
+
+        write_zip(&src, |writer| {
+            writer
+                .start_file(entry, SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(b"pwned").unwrap();
+        });
+
+        extract_at(&src, &dest).await.unwrap_err();
+
+        assert!(!outside.exists());
         assert!(!dest.exists());
         let mut left: Vec<_> = fs::read_dir(tmp.path())
             .unwrap()
