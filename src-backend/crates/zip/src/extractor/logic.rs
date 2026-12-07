@@ -352,6 +352,17 @@ mod tests {
         }
     }
 
+    fn root_absolute_entry(path: &Path) -> String {
+        let parts: Vec<_> = path
+            .components()
+            .filter_map(|component| match component {
+                std::path::Component::Normal(part) => Some(part.to_string_lossy()),
+                _ => None,
+            })
+            .collect();
+        format!("/{}", parts.join("/"))
+    }
+
     fn write_zip(path: &Path, build: impl FnOnce(&mut ZipWriter<fs::File>)) {
         let file = fs::File::create(path).unwrap();
         let mut writer = ZipWriter::new(file);
@@ -512,7 +523,8 @@ mod tests {
         let src = tmp.path().join("archive.zip");
         let dest = tmp.path().join("extract");
         let outside = tmp.path().join("extract-evil").join("pwned.txt");
-        let entry = outside.to_str().unwrap();
+        // `C:\...` は `:` が消えて相対パスになる。ドライブを除いた `/...` は両 OS でルートのまま残る。
+        let entry = root_absolute_entry(&outside);
 
         write_zip(&src, |writer| {
             writer
