@@ -27,6 +27,7 @@ where
 {
     let src = src.as_ref().to_path_buf();
     let dest = dest.as_ref().to_path_buf();
+
     let (tx, mut rx) = unbounded_channel();
     let task = tokio::task::spawn_blocking(move || extract_zip_blocking(&src, &dest, &tx));
     tokio::pin!(task);
@@ -34,28 +35,26 @@ where
     loop {
         tokio::select! {
             biased;
+            // 進捗情報がある場合は recv して progress_callback に流す
             msg = rx.recv() => {
                 match msg {
                     Some((progress, name)) => progress_callback(progress, name),
                     None => break,
                 }
             }
+            // 展開スレッドの完了を待つ
             res = &mut task => {
                 while let Ok((progress, name)) = rx.try_recv() {
                     progress_callback(progress, name);
                 }
-                return flatten(res);
+                return res.map_err(|e| e.to_string())?.map_err(|e| e.to_string());
             }
         }
     }
 
-    flatten(task.await)
-}
-
-fn flatten(
-    res: std::result::Result<Result<()>, tokio::task::JoinError>,
-) -> std::result::Result<(), String> {
-    res.map_err(|e| e.to_string())?.map_err(|e| e.to_string())
+    task.await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 struct FileJob {
@@ -77,43 +76,53 @@ fn extract_zip_blocking(
         )));
     }
 
-    let mut archive = ZipArchive::new(fs::File::open(src)?)?;
-    let mut dirs = Vec::new();
-    let mut files = Vec::new();
-    let mut name_bytes = 0u64;
+    // 展開のために必要なエントリ単位の job などを集計する
+    let (dirs, files, catalog_bytes) = {
+        let mut archive = ZipArchive::new(fs::File::open(src)?)?;
+        let mut dirs = Vec::new();
+        let mut files = Vec::new();
+        let mut name_bytes = 0u64;
 
-    for index in 0..archive.len() {
-        let file = archive.by_index(index)?;
-        let raw_name = file.name_raw().to_vec();
-        let is_dir = file.is_dir();
-        name_bytes += raw_name.len() as u64;
-        drop(file);
+        for index in 0..archive.len() {
+            let (raw_name, is_dir) = {
+                let file = archive.by_index(index)?;
 
-        let filename = sanitize_name(&decode_name(&raw_name));
-        if filename.is_empty() {
-            log::warn!("Ignoring empty filename");
-            continue;
+                let raw_name = file.name_raw().to_vec();
+                name_bytes += raw_name.len() as u64;
+
+                (raw_name, file.is_dir())
+            };
+
+            let filename = sanitize_name(&decode_name(&raw_name));
+            if filename.is_empty() {
+                log::warn!("Ignoring empty filename");
+                continue;
+            }
+
+            let path = checked_path(&dest, &filename)?;
+            let is_dir = is_dir || filename.ends_with('/');
+
+            if is_dir {
+                dirs.push((path, filename));
+            } else {
+                files.push(FileJob {
+                    index,
+                    path,
+                    name: filename,
+                });
+            }
         }
-        let path = checked_path(&dest, &filename)?;
-        let is_dir = is_dir || filename.ends_with('/');
-        if is_dir {
-            dirs.push((path, filename));
-        } else {
-            files.push(FileJob {
-                index,
-                path,
-                name: filename,
-            });
-        }
-    }
 
-    let catalog_bytes = (archive.len() as u64)
-        .saturating_mul(ENTRY_METADATA_ESTIMATE)
-        .saturating_add(name_bytes);
-    drop(archive);
+        let catalog_bytes = (archive.len() as u64)
+            .saturating_mul(ENTRY_METADATA_ESTIMATE)
+            .saturating_add(name_bytes);
+        (dirs, files, catalog_bytes)
+    };
 
     let total = dirs.len() + files.len();
     let done = AtomicUsize::new(0);
+
+    // ディレクトリが元から存在しなかった場合は展開後に自動で削除する
     let guard = (!fs::exists(&dest)?).then(|| {
         DropGuard::new(dest.clone(), |dest| {
             let _ = fs::remove_dir_all(dest);
@@ -121,15 +130,20 @@ fn extract_zip_blocking(
     });
     fs::create_dir_all(&dest)?;
 
+    // ディレクトリを先に作成する
     for (path, name) in dirs {
         fs::create_dir_all(&path)?;
         report(&done, total, &name, progress);
     }
+
+    // ファイルを展開する
     extract_files(src, &files, total, catalog_bytes, &done, progress)?;
 
+    // 完了した場合はディレクトリの自動削除をキャンセル
     if let Some(guard) = guard {
         DropGuard::dismiss(guard);
     }
+
     Ok(())
 }
 
@@ -147,16 +161,20 @@ fn extract_files(
     if jobs.is_empty() {
         return Ok(());
     }
+
+    // 利用可能なスレッド数や利用可能なメモリ量を参考に worker の数を調整
     let cores = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(1);
     let workers = workers_for(cores, jobs.len(), available_memory_bytes(), catalog_bytes);
+
     let next = AtomicUsize::new(0);
     let error = Mutex::new(None);
 
     thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| {
+                // 各スレッドで個別に archive を開く
                 let mut archive = match fs::File::open(src).and_then(|file| {
                     ZipArchive::new(file).map_err(|e| io::Error::other(e.to_string()))
                 }) {
@@ -166,18 +184,25 @@ fn extract_files(
                         return;
                     }
                 };
+
                 loop {
+                    // 他のスレッドがエラーを吐いている場合は処理をせずに終了する
                     if error.lock().unwrap().is_some() {
                         return;
                     }
+
+                    // AtomicUsize をインクリメントして処理すべき Job を取得
                     let index = next.fetch_add(1, Ordering::Relaxed);
                     let Some(job) = jobs.get(index) else {
                         return;
                     };
+
+                    // エントリを展開する
                     if let Err(e) = write_file(&mut archive, job) {
                         *error.lock().unwrap() = Some(e);
                         return;
                     }
+
                     report(done, total, &job.name, progress);
                 }
             });
@@ -190,14 +215,21 @@ fn extract_files(
     }
 }
 
-fn workers_for(cores: usize, jobs: usize, available: Option<u64>, catalog_bytes: u64) -> usize {
+/// 展開を行うスレッド数を決める.
+///
+fn workers_for(cores: usize, jobs: usize, available_ram: Option<u64>, catalog_bytes: u64) -> usize {
     let by_cpu = cores.max(1).min(jobs.max(1));
-    let Some(available) = available else {
+
+    // 空きメモリが取得できない場合はコア数を最大スレッド数にする
+    let Some(available_ram) = available_ram else {
         return by_cpu;
     };
-    let soft_limit = available.saturating_mul(9) / 10;
+
+    // 空きメモリの90%をスレッド数の上限とし、 1 worker あたりの展開サイズを考慮してスレッド数を決める
+    let soft_limit = available_ram.saturating_mul(9) / 10;
     let per_worker = catalog_bytes.saturating_add(INFLIGHT_SCRATCH).max(1);
     let fit = usize::try_from(soft_limit / per_worker).unwrap_or(usize::MAX);
+
     by_cpu.min(fit.max(1))
 }
 
@@ -210,16 +242,24 @@ fn available_memory_bytes() -> Option<u64> {
     Some(system.available_memory())
 }
 
+/// 指定したエントリを archive から展開して、job に指定されたパスに配置する
 fn write_file(archive: &mut ZipArchive<fs::File>, job: &FileJob) -> Result<()> {
     let mut file = archive.by_index(job.index)?;
+
+    // ディレクトリがない場合は作成
     if let Some(parent) = job.path.parent() {
         fs::create_dir_all(parent)?;
     }
+
+    // ファイルを展開
     let mut outfile = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&job.path)?;
+
+    // BufWriter にしようと思ったけど io::copy も 8KiB のバッファを使うし、あんまり速度向上は見込めないと考えた
     io::copy(&mut file, &mut outfile)?;
+
     Ok(())
 }
 
@@ -227,10 +267,14 @@ fn report(done: &AtomicUsize, total: usize, name: &str, progress: &UnboundedSend
     if total == 0 {
         return;
     }
+
     let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
     let _ = progress.send((finished as f32 / total as f32, name.to_string()));
 }
 
+/// エントリ名をデコードする.
+/// 古いソフトウェアで圧縮したファイルは shift-jis でエンコードされているケースがあるため、
+/// デコード時の fallback 先を shift-jis としている
 fn decode_name(raw: &[u8]) -> String {
     match std::str::from_utf8(raw) {
         Ok(name) => name.to_string(),
