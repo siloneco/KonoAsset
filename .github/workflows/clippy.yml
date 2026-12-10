@@ -31,7 +31,7 @@ permissions:
 jobs:
   clippy:
     name: Run cargo clippy
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 30
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
