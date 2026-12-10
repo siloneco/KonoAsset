@@ -43,7 +43,7 @@ pub async fn get_asset_registration_statistics(
     let mut current_date = oldest_date;
     while current_date <= today {
         date_counts.insert(current_date, (0, 0, 0, 0));
-        current_date = current_date + Duration::days(1);
+        current_date += Duration::days(1);
     }
 
     // Count assets by date

@@ -32,19 +32,13 @@ pub async fn filter(store: &AssetStorage, req: &FilterRequest) -> Vec<Uuid> {
     items.extend(filter_optimized_world_objects);
     items.extend(filter_optimized_other_assets);
 
-    filter_items(&items, req)
-        .into_iter()
-        .map(|id| *id)
-        .collect()
+    filter_items(&items, req).into_iter().copied().collect()
 }
 
 fn filter_items<'a>(items: &'a [FilterOptimizedAssets], req: &FilterRequest) -> Vec<&'a Uuid> {
     let mut results = Vec::new();
 
-    let text_filters: Option<Vec<&str>> = match &req.query_text {
-        Some(text) => Some(split_by_space(text)),
-        None => None,
-    };
+    let text_filters = req.query_text.as_ref().map(|text| split_by_space(text));
     let creator_query = req.creator_query.as_deref().map(unify_text);
 
     items.iter().for_each(|item| {
@@ -233,7 +227,7 @@ fn filter_items<'a>(items: &'a [FilterOptimizedAssets], req: &FilterRequest) -> 
 
         if let Some(text_filters) = &text_filters {
             // テキストのチェックで弾かれたら除外
-            if !check_text_contains(&item.description, text_filters) {
+            if !check_text_contains(item.description, text_filters) {
                 return;
             }
         }
@@ -289,24 +283,23 @@ fn check_text_contains(description: &AssetDescription, texts: &Vec<&str>) -> boo
 fn check_single_text(description: &AssetDescription, text: &str) -> bool {
     let text = unify_text(text);
 
-    if text.starts_with("name:") {
-        return contains_text(&description.name.to_ascii_lowercase(), &text[5..]);
+    if let Some(name) = text.strip_prefix("name:") {
+        return contains_text(&description.name.to_ascii_lowercase(), name);
     }
 
-    if text.starts_with("creator:") {
-        return contains_text(&description.creator.to_ascii_lowercase(), &text[8..]);
+    if let Some(creator) = text.strip_prefix("creator:") {
+        return contains_text(&description.creator.to_ascii_lowercase(), creator);
     }
 
-    if text.starts_with("tag:") {
+    if let Some(tag_query) = text.strip_prefix("tag:") {
         return description
             .tags
             .iter()
-            .any(|tag| contains_text(tag, &text[4..]));
+            .any(|tag| contains_text(tag, tag_query));
     }
 
-    return
-        // タイトルに含まれているか
-        contains_text(&description.name.to_ascii_lowercase(), &text) ||
+    // タイトルに含まれているか
+    contains_text(&description.name.to_ascii_lowercase(), &text) ||
         // 作者名に含まれているか
         contains_text(&description.creator.to_ascii_lowercase(), &text) ||
         // タグに含まれているか
@@ -318,9 +311,11 @@ fn check_single_text(description: &AssetDescription, text: &str) -> bool {
         description
             .memo
             .as_ref()
-            .map_or(false, |memo| contains_text(&memo.to_ascii_lowercase(), &text)) ||
+            .is_some_and(|memo| contains_text(&memo.to_ascii_lowercase(), &text)) ||
         // BOOTHのアイテムIDに含まれているかどうか
-        description.booth_item_id.map_or(false, |id| id.to_string().contains(&text));
+        description
+            .booth_item_id
+            .is_some_and(|id| id.to_string().contains(&text))
 }
 
 fn split_by_space(text: &str) -> Vec<&str> {
@@ -440,47 +435,41 @@ mod tests {
             published_at: Some(chrono::Local::now().timestamp_millis()),
         };
 
-        assert_eq!(check_text_contains(&description, &vec!["アセット"]), true);
-        assert_eq!(check_text_contains(&description, &vec!["制作者"]), true);
-        assert_eq!(check_text_contains(&description, &vec!["タグ1"]), true);
-        assert_eq!(check_text_contains(&description, &vec!["タグ2"]), true);
-        assert_eq!(check_text_contains(&description, &vec!["メモ"]), true);
+        assert!(check_text_contains(&description, &vec!["アセット"]));
+        assert!(check_text_contains(&description, &vec!["制作者"]));
+        assert!(check_text_contains(&description, &vec!["タグ1"]));
+        assert!(check_text_contains(&description, &vec!["タグ2"]));
+        assert!(check_text_contains(&description, &vec!["メモ"]));
 
         // ひらがなとカタカナを区別しない
-        assert_eq!(check_text_contains(&description, &vec!["あせっと"]), true);
+        assert!(check_text_contains(&description, &vec!["あせっと"]));
         // 全角数字と半角数字、全角アルファベットと半角アルファベットを区別しない
-        assert_eq!(check_text_contains(&description, &vec!["たぐ１"]), true);
-        assert_eq!(check_text_contains(&description, &vec!["Ｔａｇ"]), true);
+        assert!(check_text_contains(&description, &vec!["たぐ１"]));
+        assert!(check_text_contains(&description, &vec!["Ｔａｇ"]));
 
         // BOOTHのアイテムIDを指定して検索できる
-        assert_eq!(check_text_contains(&description, &vec!["6641548"]), true);
+        assert!(check_text_contains(&description, &vec!["6641548"]));
 
         // prefixを考慮する
-        assert_eq!(
-            check_text_contains(&description, &vec!["name:アセットの名前"]),
-            true
-        );
-        assert_eq!(
-            check_text_contains(&description, &vec!["creator:制作者の名前"]),
-            true
-        );
-        assert_eq!(check_text_contains(&description, &vec!["tag:タグ1"]), true);
+        assert!(check_text_contains(
+            &description,
+            &vec!["name:アセットの名前"]
+        ));
+        assert!(check_text_contains(
+            &description,
+            &vec!["creator:制作者の名前"]
+        ));
+        assert!(check_text_contains(&description, &vec!["tag:タグ1"]));
 
-        assert_eq!(check_text_contains(&description, &vec!["タグ3"]), false);
-        assert_eq!(
-            check_text_contains(&description, &vec!["存在しない単語"]),
-            false
-        );
+        assert!(!check_text_contains(&description, &vec!["タグ3"]));
+        assert!(!check_text_contains(&description, &vec!["存在しない単語"]));
 
         // 対象が違う場合には反応しない
-        assert_eq!(
-            check_text_contains(&description, &vec!["name:制作者の名前"]),
-            false
-        );
-        assert_eq!(
-            check_text_contains(&description, &vec!["creator:タグ"]),
-            false
-        );
+        assert!(!check_text_contains(
+            &description,
+            &vec!["name:制作者の名前"]
+        ));
+        assert!(!check_text_contains(&description, &vec!["creator:タグ"]));
     }
 
     #[test]
@@ -498,33 +487,33 @@ mod tests {
         };
 
         // Basic NOT search
-        assert_eq!(
-            check_text_contains(&description, &vec!["アセット", "-タグ3"]),
-            true
-        );
-        assert_eq!(
-            check_text_contains(&description, &vec!["アセット", "-タグ1"]),
-            false
-        );
+        assert!(check_text_contains(
+            &description,
+            &vec!["アセット", "-タグ3"]
+        ));
+        assert!(!check_text_contains(
+            &description,
+            &vec!["アセット", "-タグ1"]
+        ));
 
         // Multiple NOT terms
-        assert_eq!(
-            check_text_contains(&description, &vec!["アセット", "-タグ3", "-タグ4"]),
-            true
-        );
-        assert_eq!(
-            check_text_contains(&description, &vec!["アセット", "-タグ1", "-タグ2"]),
-            false
-        );
+        assert!(check_text_contains(
+            &description,
+            &vec!["アセット", "-タグ3", "-タグ4"]
+        ));
+        assert!(!check_text_contains(
+            &description,
+            &vec!["アセット", "-タグ1", "-タグ2"]
+        ));
 
         // NOT search with prefixes
-        assert_eq!(
-            check_text_contains(&description, &vec!["name:アセット", "-tag:タグ3"]),
-            true
-        );
-        assert_eq!(
-            check_text_contains(&description, &vec!["name:アセット", "-tag:タグ1"]),
-            false
-        );
+        assert!(check_text_contains(
+            &description,
+            &vec!["name:アセット", "-tag:タグ3"]
+        ));
+        assert!(!check_text_contains(
+            &description,
+            &vec!["name:アセット", "-tag:タグ1"]
+        ));
     }
 }

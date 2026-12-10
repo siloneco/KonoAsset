@@ -27,8 +27,8 @@ pub fn initialize_logger<P: AsRef<Path>>(log_dir: P) {
     log::set_max_level(log::LevelFilter::Debug);
     log::set_boxed_logger(Box::new(logger)).expect("error while setting logger");
 
-    start_logging_thread(receiver, &logs_dir);
-    purge_outdated_logs(&logs_dir).ok();
+    start_logging_thread(receiver, logs_dir);
+    purge_outdated_logs(logs_dir).ok();
 }
 
 pub fn get_logs() -> Vec<LogEntry> {
@@ -38,7 +38,7 @@ pub fn get_logs() -> Vec<LogEntry> {
 
 fn start_logging_thread(receiver: mpsc::Receiver<LogChannelMessage>, logs_dir: &Path) {
     if !logs_dir.exists() {
-        std::fs::create_dir_all(&logs_dir).ok();
+        std::fs::create_dir_all(logs_dir).ok();
     }
 
     // chrono::Local より chrono::Utc の方が安定するため Utc を使用
@@ -159,7 +159,7 @@ fn purge_outdated_logs(logs_dir: &Path) -> Result<(), std::io::Error> {
 }
 
 fn is_outdated_timestamp(timestamp: &str) -> bool {
-    let timestamp = match chrono::NaiveDateTime::parse_from_str(&timestamp, "%Y-%m-%d_%H-%M-%S.%6f")
+    let timestamp = match chrono::NaiveDateTime::parse_from_str(timestamp, "%Y-%m-%d_%H-%M-%S.%6f")
     {
         Ok(timestamp) => timestamp,
         Err(e) => {
@@ -170,7 +170,7 @@ fn is_outdated_timestamp(timestamp: &str) -> bool {
 
     let timestamp = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(
         timestamp,
-        chrono::Utc::now().offset().clone(),
+        *chrono::Utc::now().offset(),
     );
 
     let threshold = chrono::Utc::now() - chrono::Duration::days(LOG_RETENTION_DAYS);

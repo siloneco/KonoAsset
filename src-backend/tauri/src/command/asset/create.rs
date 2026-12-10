@@ -35,7 +35,7 @@ pub async fn request_avatar_import(
         (preference.zip_extraction, preference.use_trash_bin)
     };
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let basic_store = cloned_basic_store.lock().await;
         let result = import_avatar(
             &basic_store,
@@ -54,9 +54,7 @@ pub async fn request_avatar_import(
         log::info!("Successfully imported avatar: {:?}", result.unwrap());
 
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -82,7 +80,7 @@ pub async fn request_avatar_wearable_import(
         (preference.zip_extraction, preference.use_trash_bin)
     };
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let basic_store = cloned_basic_store.lock().await;
         let result = import_avatar_wearable(
             &basic_store,
@@ -103,9 +101,7 @@ pub async fn request_avatar_wearable_import(
             result.unwrap()
         );
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -128,7 +124,7 @@ pub async fn request_world_object_import(
         (preference.zip_extraction, preference.use_trash_bin)
     };
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let basic_store = cloned_basic_store.lock().await;
         let result = import_world_object(
             &basic_store,
@@ -146,9 +142,7 @@ pub async fn request_world_object_import(
 
         log::info!("Successfully imported world object: {:?}", result.unwrap());
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -171,7 +165,7 @@ pub async fn request_other_asset_import(
         (preference.zip_extraction, preference.use_trash_bin)
     };
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let basic_store = cloned_basic_store.lock().await;
         let result = import_other_asset(
             &basic_store,
@@ -189,7 +183,5 @@ pub async fn request_other_asset_import(
 
         log::info!("Successfully imported other asset: {:?}", result.unwrap());
         Ok(())
-    });
-
-    task
+    })
 }

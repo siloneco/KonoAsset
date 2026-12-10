@@ -47,7 +47,7 @@ pub async fn optimize_and_import_image(
 
     log::info!(
         "Successfully imported image file to images directory (dest: {})",
-        &dest.display()
+        dest.display()
     );
 
     Ok(filename)
@@ -265,8 +265,8 @@ pub async fn optimize_images_directory(
 
 fn create_dest_filename(temporary: bool) -> String {
     if temporary {
-        format!("temp_{}.jpg", Uuid::new_v4().to_string())
+        format!("temp_{}.jpg", Uuid::new_v4())
     } else {
-        format!("{}.jpg", Uuid::new_v4().to_string())
+        format!("{}.jpg", Uuid::new_v4())
     }
 }

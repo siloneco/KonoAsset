@@ -14,6 +14,10 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
+    '.github/workflows/clippy.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'dtolnay/rust-toolchain@master'
+        - 'swatinem/rust-cache@v2.9.3'
     '.github/workflows/e2e-test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'

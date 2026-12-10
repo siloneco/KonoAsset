@@ -49,7 +49,7 @@ pub async fn update_asset(
             .await
     };
 
-    if let Ok(_) = &result {
+    if result.is_ok() {
         log::info!("Successfully updated asset (ID = {:?})", id);
     } else {
         log::error!("Failed to update asset: {:?}", result);

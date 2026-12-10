@@ -44,11 +44,10 @@ impl AssetStorage {
 
         Ok(Self {
             data_dir,
-
-            avatar_store: avatar_store,
-            avatar_wearable_store: avatar_wearable_store,
-            world_object_store: world_object_store,
-            other_asset_store: other_asset_store,
+            avatar_store,
+            avatar_wearable_store,
+            world_object_store,
+            other_asset_store,
         })
     }
 
@@ -255,7 +254,7 @@ impl AssetStorage {
         }
 
         if !new_path.exists() {
-            fs::create_dir_all(&new_path)
+            fs::create_dir_all(new_path)
                 .map_err(|e| format!("Failed to create directory: {:?}", e))?;
         }
 
@@ -273,15 +272,15 @@ impl AssetStorage {
         let mut dir_cleanups = Vec::new();
 
         if old_metadata_path.exists() {
-            if new_metadata_path.exists() {
-                if let Err(e) = rename_conflict_dir(&new_metadata_path).await {
-                    let msg = format!(
-                        "Failed to rename and backup conflicted metadata dir: {:?}",
-                        e
-                    );
-                    log::error!("{}", &msg);
-                    return Err(msg);
-                }
+            if new_metadata_path.exists()
+                && let Err(e) = rename_conflict_dir(&new_metadata_path).await
+            {
+                let msg = format!(
+                    "Failed to rename and backup conflicted metadata dir: {:?}",
+                    e
+                );
+                log::error!("{}", msg);
+                return Err(msg);
             }
 
             dir_cleanups.push(DeleteOnDrop::new(new_metadata_path.clone()));
@@ -302,18 +301,18 @@ impl AssetStorage {
             .await
             {
                 let msg = format!("Failed to copy metadata dir: {:?}", e);
-                log::error!("{}", &msg);
+                log::error!("{}", msg);
                 return Err(msg);
             }
         }
 
         if old_data_path.exists() {
-            if new_data_path.exists() {
-                if let Err(e) = rename_conflict_dir(&new_data_path).await {
-                    let msg = format!("Failed to rename and backup conflicted data dir: {:?}", e);
-                    log::error!("{}", &msg);
-                    return Err(msg);
-                }
+            if new_data_path.exists()
+                && let Err(e) = rename_conflict_dir(&new_data_path).await
+            {
+                let msg = format!("Failed to rename and backup conflicted data dir: {:?}", e);
+                log::error!("{}", msg);
+                return Err(msg);
             }
 
             dir_cleanups.push(DeleteOnDrop::new(new_data_path.clone()));
@@ -334,18 +333,18 @@ impl AssetStorage {
             .await
             {
                 let msg = format!("Failed to copy data dir: {:?}", e);
-                log::error!("{}", &msg);
+                log::error!("{}", msg);
                 return Err(msg);
             }
         }
 
         if old_images_path.exists() {
-            if new_images_path.exists() {
-                if let Err(e) = rename_conflict_dir(&new_images_path).await {
-                    let msg = format!("Failed to rename and backup conflicted images dir: {:?}", e);
-                    log::error!("{}", &msg);
-                    return Err(msg);
-                }
+            if new_images_path.exists()
+                && let Err(e) = rename_conflict_dir(&new_images_path).await
+            {
+                let msg = format!("Failed to rename and backup conflicted images dir: {:?}", e);
+                log::error!("{}", msg);
+                return Err(msg);
             }
 
             dir_cleanups.push(DeleteOnDrop::new(new_images_path.clone()));
@@ -366,7 +365,7 @@ impl AssetStorage {
             .await
             {
                 let msg = format!("Failed to copy images dir: {:?}", e);
-                log::error!("{}", &msg);
+                log::error!("{}", msg);
                 return Err(msg);
             }
         }
@@ -379,7 +378,7 @@ impl AssetStorage {
             .iter_mut()
             .for_each(|cleanup| cleanup.mark_as_completed());
 
-        for old in vec![old_metadata_path, old_data_path, old_images_path] {
+        for old in [old_metadata_path, old_data_path, old_images_path] {
             let mut successfully_deleted = true;
 
             if old.exists() {
@@ -445,7 +444,7 @@ impl AssetStorage {
         self.world_object_store.delete_dependency(id).await?;
         self.other_asset_store.delete_dependency(id).await?;
 
-        return Ok(());
+        Ok(())
     }
 
     pub async fn create_backup<P: AsRef<Path>>(
@@ -514,61 +513,61 @@ where
 {
     let id = asset.get_id();
 
-    if T::asset_type() != AssetType::Avatar {
-        if let Some(avatar) = storage.avatar_store.get_asset(id).await {
-            asset.get_description_as_mut().created_at = avatar.description.created_at;
-            handle_image_change(
-                &mut asset,
-                &storage.data_dir,
-                avatar.description.image_filename.as_ref(),
-                use_trash_bin,
-            )
-            .await?;
+    if T::asset_type() != AssetType::Avatar
+        && let Some(avatar) = storage.avatar_store.get_asset(id).await
+    {
+        asset.get_description_as_mut().created_at = avatar.description.created_at;
+        handle_image_change(
+            &mut asset,
+            &storage.data_dir,
+            avatar.description.image_filename.as_ref(),
+            use_trash_bin,
+        )
+        .await?;
 
-            dest_json_store.add_asset_and_save(asset).await?;
-            storage.avatar_store.delete_asset_and_save(id).await?;
+        dest_json_store.add_asset_and_save(asset).await?;
+        storage.avatar_store.delete_asset_and_save(id).await?;
 
-            return Ok(());
-        }
+        return Ok(());
     }
 
-    if T::asset_type() != AssetType::AvatarWearable {
-        if let Some(avatar_wearable) = storage.avatar_wearable_store.get_asset(id).await {
-            asset.get_description_as_mut().created_at = avatar_wearable.description.created_at;
-            handle_image_change(
-                &mut asset,
-                &storage.data_dir,
-                avatar_wearable.description.image_filename.as_ref(),
-                use_trash_bin,
-            )
+    if T::asset_type() != AssetType::AvatarWearable
+        && let Some(avatar_wearable) = storage.avatar_wearable_store.get_asset(id).await
+    {
+        asset.get_description_as_mut().created_at = avatar_wearable.description.created_at;
+        handle_image_change(
+            &mut asset,
+            &storage.data_dir,
+            avatar_wearable.description.image_filename.as_ref(),
+            use_trash_bin,
+        )
+        .await?;
+
+        dest_json_store.add_asset_and_save(asset).await?;
+        storage
+            .avatar_wearable_store
+            .delete_asset_and_save(id)
             .await?;
 
-            dest_json_store.add_asset_and_save(asset).await?;
-            storage
-                .avatar_wearable_store
-                .delete_asset_and_save(id)
-                .await?;
-
-            return Ok(());
-        }
+        return Ok(());
     }
 
-    if T::asset_type() != AssetType::WorldObject {
-        if let Some(world_object) = storage.world_object_store.get_asset(id).await {
-            asset.get_description_as_mut().created_at = world_object.description.created_at;
-            handle_image_change(
-                &mut asset,
-                &storage.data_dir,
-                world_object.description.image_filename.as_ref(),
-                use_trash_bin,
-            )
-            .await?;
+    if T::asset_type() != AssetType::WorldObject
+        && let Some(world_object) = storage.world_object_store.get_asset(id).await
+    {
+        asset.get_description_as_mut().created_at = world_object.description.created_at;
+        handle_image_change(
+            &mut asset,
+            &storage.data_dir,
+            world_object.description.image_filename.as_ref(),
+            use_trash_bin,
+        )
+        .await?;
 
-            dest_json_store.add_asset_and_save(asset).await?;
-            storage.world_object_store.delete_asset_and_save(id).await?;
+        dest_json_store.add_asset_and_save(asset).await?;
+        storage.world_object_store.delete_asset_and_save(id).await?;
 
-            return Ok(());
-        }
+        return Ok(());
     }
 
     if let Some(other_asset) = storage.other_asset_store.get_asset(id).await {
@@ -605,7 +604,7 @@ async fn handle_image_change<T: AssetTrait>(
     let images_dir = data_dir.join("images");
 
     if let Some(old_image_filename) = old_image {
-        delete_asset_image(&data_dir.to_path_buf(), old_image_filename, use_trash_bin).await?;
+        delete_asset_image(data_dir, old_image_filename, use_trash_bin).await?;
     }
 
     if let Some(new_image_filename) = new_image {
@@ -663,7 +662,7 @@ async fn prune_old_backup<P: AsRef<Path>>(metadata_backup_dir: P) -> Result<(), 
     }
 
     let read_dir =
-        std::fs::read_dir(&backup_path).map_err(|e| format!("Failed to read dir: {:?}", e))?;
+        std::fs::read_dir(backup_path).map_err(|e| format!("Failed to read dir: {:?}", e))?;
 
     for entry in read_dir {
         let entry = entry.map_err(|e| format!("Failed to read entry: {:?}", e))?;
@@ -679,7 +678,7 @@ async fn prune_old_backup<P: AsRef<Path>>(metadata_backup_dir: P) -> Result<(), 
             log::debug!("purging outdated metadata backup: {}", path.display());
 
             if let Err(e) =
-                modify_guard::delete_recursive_completely(&path, &DeletionGuard::new(&backup_path))
+                modify_guard::delete_recursive_completely(&path, &DeletionGuard::new(backup_path))
                     .await
             {
                 log::error!("Failed to remove outdated metadata backup: {:?}", e)
@@ -693,7 +692,7 @@ async fn prune_old_backup<P: AsRef<Path>>(metadata_backup_dir: P) -> Result<(), 
 const BACKUP_RETENTION_DAYS: i64 = 7;
 
 fn is_outdated_timestamp(timestamp: &str) -> bool {
-    let timestamp = match chrono::NaiveDateTime::parse_from_str(&timestamp, "%Y-%m-%d_%H-%M-%S") {
+    let timestamp = match chrono::NaiveDateTime::parse_from_str(timestamp, "%Y-%m-%d_%H-%M-%S") {
         Ok(timestamp) => timestamp,
         Err(e) => {
             log::error!("error while parsing timestamp: {}", e);
@@ -703,7 +702,7 @@ fn is_outdated_timestamp(timestamp: &str) -> bool {
 
     let timestamp = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(
         timestamp,
-        chrono::Utc::now().offset().clone(),
+        *chrono::Utc::now().offset(),
     );
 
     let threshold = chrono::Utc::now() - chrono::Duration::days(BACKUP_RETENTION_DAYS);
@@ -797,7 +796,7 @@ mod tests {
         setup_dir(from, current_path).await;
         std::fs::create_dir_all(new_path).unwrap();
 
-        let mut storage = AssetStorage::create(&current_path).unwrap();
+        let mut storage = AssetStorage::create(current_path).unwrap();
 
         storage.load_all_assets_from_files().await.unwrap();
 

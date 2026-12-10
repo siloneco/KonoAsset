@@ -1,0 +1,51 @@
+name: Cargo Clippy
+on:
+  push:
+    paths:
+      - "src-backend/**"
+      - "rust-toolchain.toml"
+      - ".github/workflows/clippy.yml"
+      - ".github/workflows/actions.lock"
+    branches:
+      - "main"
+      - "pre-release"
+      - "develop"
+  pull_request:
+    types:
+      - reopened
+      - opened
+      - synchronize
+    paths:
+      - "src-backend/**"
+      - "rust-toolchain.toml"
+      - ".github/workflows/clippy.yml"
+      - ".github/workflows/actions.lock"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  clippy:
+    name: Run cargo clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: "./src-backend -> target"
+
+      - name: Run Clippy
+        working-directory: src-backend
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings

@@ -79,7 +79,7 @@ pub async fn optimize_thumbnails(
             continue;
         }
 
-        let dest = path.with_file_name(format!("{}.jpg", Uuid::new_v4().to_string()));
+        let dest = path.with_file_name(format!("{}.jpg", Uuid::new_v4()));
 
         if !dry_run {
             cleanups.push(DeleteOnDrop::new(dest.clone()));
@@ -143,8 +143,8 @@ mod tests {
         let thumbnail1_bytes = include_bytes!("../../../test/images/thumbnail.jpg");
         let thumbnail2_bytes = include_bytes!("../../../test/images/description-image.jpg");
 
-        std::fs::write(&temp_dir.join("thumbnail1.jpg"), thumbnail1_bytes).unwrap();
-        std::fs::write(&temp_dir.join("thumbnail2.jpg"), thumbnail2_bytes).unwrap();
+        std::fs::write(temp_dir.join("thumbnail1.jpg"), thumbnail1_bytes).unwrap();
+        std::fs::write(temp_dir.join("thumbnail2.jpg"), thumbnail2_bytes).unwrap();
 
         let images = vec![
             temp_dir.join("thumbnail1.jpg"),

@@ -268,8 +268,8 @@ async fn import_files(
     Ok(())
 }
 
-async fn bind_temp_image(images_path: &PathBuf, temp_path_str: &str) -> Result<String, String> {
-    let temp_image_path = images_path.clone().join(temp_path_str);
+async fn bind_temp_image(images_path: &Path, temp_path_str: &str) -> Result<String, String> {
+    let temp_image_path = images_path.join(temp_path_str);
 
     let new_image_path = execute_image_fixation(&temp_image_path)
         .await
@@ -368,11 +368,7 @@ mod tests {
         let avatar_json_path = format!("{data_dir}/metadata/{}", Avatar::filename());
         assert!(std::fs::exists(avatar_json_path).unwrap());
 
-        let registered_avatar = provider
-            .get_avatar_store()
-            .get_asset(id.clone())
-            .await
-            .unwrap();
+        let registered_avatar = provider.get_avatar_store().get_asset(id).await.unwrap();
         assert_eq!(avatar, registered_avatar);
     }
 }

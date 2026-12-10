@@ -34,9 +34,8 @@ where
     let dir_entries = get_flattened_dir_entries(root_dir.clone()).await?;
 
     let total_count = dir_entries.len();
-    let mut processed_count = 0;
 
-    for entry in dir_entries {
+    for (processed_count, entry) in dir_entries.into_iter().enumerate() {
         let relative_path = entry.strip_prefix(&root_dir).map_err(|e| e.to_string())?;
         let relative_path_str = relative_path.to_string_lossy().to_string();
 
@@ -78,8 +77,6 @@ where
                 log::error!("Failed to emit progress event: {:?}", e);
             }
         }
-
-        processed_count += 1;
     }
 
     writer.close().await.map_err(|e| e.to_string())?;

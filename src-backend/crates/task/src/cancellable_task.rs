@@ -37,11 +37,11 @@ impl CancellableTask {
             let mut error = cloned_error.lock().await;
 
             if let Ok(result) = result {
-                if result.is_ok() {
-                    *status = TaskStatus::Completed;
-                } else {
+                if let Err(e) = result {
                     *status = TaskStatus::Failed;
-                    *error = Some(result.unwrap_err());
+                    *error = Some(e);
+                } else {
+                    *status = TaskStatus::Completed;
                 }
             } else {
                 *status = TaskStatus::Cancelled;
@@ -61,7 +61,7 @@ impl CancellableTask {
     }
 
     pub async fn get_status(&self) -> TaskStatus {
-        self.status.lock().await.clone()
+        *self.status.lock().await
     }
 
     pub async fn get_error(&self) -> Option<String> {
@@ -77,7 +77,7 @@ impl CancellableTask {
 
         self.abort_handle.abort();
 
-        return Ok(TaskStatus::Cancelled);
+        Ok(TaskStatus::Cancelled)
     }
 }
 

@@ -62,14 +62,14 @@ mod tests {
     #[test]
     fn test_app_state_default_sort_reversed() {
         let app_state = AppState::default();
-        assert_eq!(app_state.sort.reversed, true);
+        assert!(app_state.sort.reversed);
         assert_eq!(app_state.sort.sort_by, SortBy::CreatedAt);
     }
 
     #[test]
     fn test_sort_state_default() {
         let sort_state = SortState::default();
-        assert_eq!(sort_state.reversed, true);
+        assert!(sort_state.reversed);
         assert_eq!(sort_state.sort_by, SortBy::CreatedAt);
     }
 }

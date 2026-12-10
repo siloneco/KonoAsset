@@ -39,7 +39,7 @@ pub async fn execute_volume_statistics_calculation_task(
     let cloned_statistics_cache = (*statistics_cache).clone();
     let cloned_app_handle = (*app_handle).clone();
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let mut statistics_cache = cloned_statistics_cache.lock().await;
 
         if statistics_cache.get().is_some() {
@@ -56,9 +56,7 @@ pub async fn execute_volume_statistics_calculation_task(
         statistics_cache.set_cache(result.unwrap());
 
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]

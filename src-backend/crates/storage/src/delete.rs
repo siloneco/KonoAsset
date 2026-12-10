@@ -1,4 +1,7 @@
-use std::{hash::Hash, path::PathBuf};
+use std::{
+    hash::Hash,
+    path::{Path, PathBuf},
+};
 
 use file::modify_guard::{self, DeletionGuard};
 use loader::HashSetVersionedLoader;
@@ -15,29 +18,24 @@ pub async fn delete_asset(
 ) -> Result<(), String> {
     let app_dir = storage.data_dir();
 
-    let deleted = delete_asset_from_store(&app_dir, &storage.get_avatar_store(), id, use_trash_bin)
+    let deleted = delete_asset_from_store(&app_dir, storage.get_avatar_store(), id, use_trash_bin)
         .await?
         || delete_asset_from_store(
             &app_dir,
-            &storage.get_avatar_wearable_store(),
+            storage.get_avatar_wearable_store(),
             id,
             use_trash_bin,
         )
         .await?
         || delete_asset_from_store(
             &app_dir,
-            &storage.get_world_object_store(),
+            storage.get_world_object_store(),
             id,
             use_trash_bin,
         )
         .await?
-        || delete_asset_from_store(
-            &app_dir,
-            &storage.get_other_asset_store(),
-            id,
-            use_trash_bin,
-        )
-        .await?;
+        || delete_asset_from_store(&app_dir, storage.get_other_asset_store(), id, use_trash_bin)
+            .await?;
 
     if !deleted {
         return Err("Asset not found".into());
@@ -46,7 +44,7 @@ pub async fn delete_asset(
     // すべてのアセットの依存アセットからアイテムを削除
     storage.remove_all_dependencies(id).await?;
 
-    return Ok(());
+    Ok(())
 }
 
 async fn delete_asset_from_store<
@@ -97,7 +95,7 @@ async fn delete_asset_from_store<
 }
 
 pub async fn delete_asset_image(
-    app_dir: &PathBuf,
+    app_dir: &Path,
     filename: &str,
     use_trash_bin: bool,
 ) -> Result<bool, String> {
@@ -128,7 +126,7 @@ pub async fn delete_asset_image(
     Ok(true)
 }
 
-pub async fn delete_temporary_images(app_dir: &PathBuf) -> Result<(), String> {
+pub async fn delete_temporary_images(app_dir: &Path) -> Result<(), String> {
     let images_dir_path = app_dir.join("images");
 
     if !images_dir_path.exists() {
@@ -190,7 +188,7 @@ mod tests {
     }
 
     // Helper function to create a test image
-    fn create_test_image(app_dir: &PathBuf, filename: &str) -> String {
+    fn create_test_image(app_dir: &Path, filename: &str) -> String {
         let images_dir = app_dir.join("images");
         let image_path = images_dir.join(filename);
 
@@ -201,7 +199,7 @@ mod tests {
     }
 
     // Helper function to create a test asset directory
-    fn create_test_asset_dir(app_dir: &PathBuf, id: &Uuid) {
+    fn create_test_asset_dir(app_dir: &Path, id: &Uuid) {
         let asset_dir = app_dir.join("data").join(id.to_string());
         std::fs::create_dir_all(&asset_dir).unwrap();
 
@@ -227,13 +225,13 @@ mod tests {
 
         // Verify the result and that the image was deleted
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), true);
+        assert!(result.unwrap());
         assert!(!image_path.exists());
 
         // Test deleting a non-existent image
         let result = delete_asset_image(&app_dir, "non_existent.jpg", false).await;
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), true);
+        assert!(result.unwrap());
     }
 
     #[tokio::test]
@@ -311,7 +309,7 @@ mod tests {
 
         // Verify the result and that the asset was deleted
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), true);
+        assert!(result.unwrap());
         assert!(store.get_asset(asset_id).await.is_none());
         assert!(!app_dir.join("data").join(asset_id.to_string()).exists());
         assert!(
@@ -325,6 +323,6 @@ mod tests {
         let non_existent_id = Uuid::new_v4();
         let result = delete_asset_from_store(&app_dir, store, non_existent_id, false).await;
         assert!(result.is_ok());
-        assert_eq!(result.unwrap(), false);
+        assert!(result.unwrap());
     }
 }

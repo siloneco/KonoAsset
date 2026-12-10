@@ -16,7 +16,7 @@ pub async fn require_initial_setup(
         initial_setup.update();
     }
 
-    return Ok(initial_setup.require_initial_setup);
+    Ok(initial_setup.require_initial_setup)
 }
 
 #[tauri::command]

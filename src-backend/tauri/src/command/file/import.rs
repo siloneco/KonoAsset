@@ -18,7 +18,7 @@ pub async fn import_file_entries_to_asset(
 ) -> Result<Vec<Uuid>, String> {
     let mut task_ids = vec![];
 
-    let zip_extraction = (*preference.lock().await).zip_extraction;
+    let zip_extraction = preference.lock().await.zip_extraction;
 
     for path in paths {
         let basic_store = (*basic_store).clone();

@@ -51,7 +51,7 @@ where
         return Err(e.to_string());
     }
 
-    return Ok(Some(new_filename.to_string()));
+    Ok(Some(new_filename.to_string()))
 }
 
 pub async fn import_asset<P, Q>(

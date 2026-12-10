@@ -68,7 +68,7 @@ impl ChangelogTranslatedEntryLang {
     pub fn is_language_supported(&self, language: &LanguageCode) -> bool {
         match self {
             Self::Single(lang) => lang == language.code(),
-            Self::Multiple(langs) => langs.iter().any(|lang| lang == &language.code()),
+            Self::Multiple(langs) => langs.iter().any(|lang| lang == language.code()),
         }
     }
 }

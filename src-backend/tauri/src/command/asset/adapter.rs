@@ -31,19 +31,19 @@ pub async fn import_from_other_data_store(
     let cloned_basic_store = (*basic_store).clone();
     let cloned_app_handle = (*handle).clone();
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let mut basic_store = cloned_basic_store.lock().await;
 
         if path.is_dir() {
             adapter::importer::import_data_store_from_directory(
-                &mut *basic_store,
+                &mut basic_store,
                 &path,
                 cloned_app_handle,
             )
             .await?;
         } else {
             adapter::importer::import_data_store_from_zip(
-                &mut *basic_store,
+                &mut basic_store,
                 &path,
                 cloned_app_handle,
             )
@@ -56,9 +56,7 @@ pub async fn import_from_other_data_store(
         );
 
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -85,7 +83,7 @@ pub async fn export_as_konoasset_zip(
     let cloned_basic_store = (*basic_store).clone();
     let cloned_app_handle = (*handle).clone();
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         adapter::exporter::export_as_konoasset_structured_zip(
             cloned_basic_store,
             &path,
@@ -99,9 +97,7 @@ pub async fn export_as_konoasset_zip(
         );
 
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -131,7 +127,7 @@ pub async fn export_as_human_readable_zip(
     let cloned_basic_store = (*basic_store).clone();
     let cloned_app_handle = (*handle).clone();
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         adapter::exporter::export_as_human_readable_structured_zip(
             cloned_basic_store,
             &path,
@@ -145,7 +141,5 @@ pub async fn export_as_human_readable_zip(
         );
 
         Ok(())
-    });
-
-    task
+    })
 }

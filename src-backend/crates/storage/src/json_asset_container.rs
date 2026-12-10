@@ -228,7 +228,7 @@ impl<T: AssetTrait + HashSetVersionedLoader<T> + Clone + Serialize + Deserialize
 
             for mut asset in other_assets {
                 if let Some(new_id) = reassign_map.get(&asset.get_id()) {
-                    asset.set_id(new_id.clone());
+                    asset.set_id(*new_id);
                 }
 
                 assets.insert(asset);
@@ -312,7 +312,7 @@ mod tests {
         let new_avatar_uuid = Uuid::new_v4();
         let new_avatar_dependency_id = Uuid::new_v4();
         let mut new_avatar = Avatar {
-            id: new_avatar_uuid.clone(),
+            id: new_avatar_uuid,
             description: AssetDescription {
                 name: "New Test Avatar".into(),
                 creator: "New Test Avatar Creator".into(),
@@ -320,7 +320,7 @@ mod tests {
                 tags: vec!["NewTestAvatarTag".into()],
                 memo: Some("New Test Avatar Memo".into()),
                 booth_item_id: Some(6641548),
-                dependencies: vec![new_avatar_dependency_id.clone()],
+                dependencies: vec![new_avatar_dependency_id],
                 created_at: 1234560000000,
                 published_at: Some(1234560000000),
             },

@@ -6,7 +6,7 @@ pub mod definitions;
 mod executer;
 mod parser;
 
-pub fn parse_args_to_deep_links(args: &Vec<String>) -> Vec<DeepLinkAction> {
+pub fn parse_args_to_deep_links(args: &[String]) -> Vec<DeepLinkAction> {
     parser::parse(args)
 }
 

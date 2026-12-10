@@ -127,7 +127,7 @@ impl FileTransferGuard {
     {
         if let Some(src_must_be_parent) = &self.src_must_be_parent {
             let src_must_be_parent_absolute =
-                std::path::absolute(&src_must_be_parent).map_err(|e| {
+                std::path::absolute(src_must_be_parent).map_err(|e| {
                     tokio::io::Error::new(
                         tokio::io::ErrorKind::InvalidInput,
                         format!(
@@ -157,7 +157,7 @@ impl FileTransferGuard {
 
         if let Some(dest_must_be_parent) = &self.dest_must_be_parent {
             let dest_must_be_parent_absolute =
-                std::path::absolute(&dest_must_be_parent).map_err(|e| {
+                std::path::absolute(dest_must_be_parent).map_err(|e| {
                     tokio::io::Error::new(
                         tokio::io::ErrorKind::InvalidInput,
                         format!(
@@ -210,7 +210,7 @@ where
         ));
     }
 
-    guard.assert(&src, &dest)?;
+    guard.assert(src, &dest)?;
     tokio::fs::rename(&src, &dest).await
 }
 
@@ -239,11 +239,11 @@ where
         ));
     }
 
-    guard.assert(&src, &dest)?;
+    guard.assert(src, &dest)?;
     tokio::fs::copy(&src, &dest).await?;
 
     if delete_source {
-        let guard = DeletionGuard::new(&src);
+        let guard = DeletionGuard::new(src);
         delete_completely(&src, &guard).await?;
     }
 
@@ -275,13 +275,13 @@ where
         ));
     }
 
-    if !dest.as_ref().exists() {
-        if let Err(e) = tokio::fs::create_dir_all(&dest).await {
-            return Err(tokio::io::Error::new(
-                tokio::io::ErrorKind::InvalidInput,
-                format!("Failed to create destination directory: {:?}", e),
-            ));
-        }
+    if !dest.as_ref().exists()
+        && let Err(e) = tokio::fs::create_dir_all(&dest).await
+    {
+        return Err(tokio::io::Error::new(
+            tokio::io::ErrorKind::InvalidInput,
+            format!("Failed to create destination directory: {:?}", e),
+        ));
     }
 
     guard.assert(&src, &dest)?;
@@ -323,14 +323,14 @@ fn count_entries<P>(path: P) -> Result<u64, std::io::Error>
 where
     P: AsRef<Path>,
 {
-    let mut entries = std::fs::read_dir(&path)?;
+    let entries = std::fs::read_dir(&path)?;
 
     let mut amount_of_entries = 0;
-    while let Some(entry) = entries.next() {
+    for entry in entries {
         let entry = entry?;
 
         if entry.file_type()?.is_dir() {
-            amount_of_entries += count_entries(&entry.path())?;
+            amount_of_entries += count_entries(entry.path())?;
         }
 
         amount_of_entries += 1;
@@ -451,7 +451,7 @@ mod tests {
             file.write_all(b"test").unwrap();
         }
 
-        let guard = DeletionGuard::new(dir.to_path_buf());
+        let guard = DeletionGuard::new(dir);
         let result = trash_recursive(&file_path, &guard);
 
         assert_eq!(result.unwrap(), ());
@@ -481,7 +481,7 @@ mod tests {
             file.write_all(b"test").unwrap();
         }
 
-        let guard = DeletionGuard::new(dir.to_path_buf());
+        let guard = DeletionGuard::new(dir);
         trash_recursive(&sub_dir, &guard).unwrap();
 
         assert!(!sub_dir.exists());

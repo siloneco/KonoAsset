@@ -26,11 +26,11 @@ pub struct CustomLocalizationData {
     pub data: HashMap<String, String>,
 }
 
-impl Into<LocalizationData> for CustomLocalizationData {
-    fn into(self) -> LocalizationData {
-        LocalizationData {
-            language: LanguageCode::UserProvided(self.language.clone()),
-            data: self.data,
+impl From<CustomLocalizationData> for LocalizationData {
+    fn from(data: CustomLocalizationData) -> Self {
+        Self {
+            language: LanguageCode::UserProvided(data.language.clone()),
+            data: data.data,
         }
     }
 }

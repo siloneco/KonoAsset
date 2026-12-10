@@ -75,10 +75,9 @@ where
     let external_data_dir = path.join("data");
 
     let mut cleanups = Vec::new();
-    let mut count: usize = 0;
     let total = external_ids.len();
 
-    for id in external_ids {
+    for (count, id) in external_ids.into_iter().enumerate() {
         let from = external_data_dir.join(id.to_string());
         let to = data_dir.join(reassign_map.get(&id).unwrap_or(&id).to_string());
 
@@ -106,8 +105,6 @@ where
                 from_path, to_path, e
             )
         })?;
-
-        count += 1;
     }
 
     let images_dir = data_store_provider.data_dir().join("images");
@@ -154,7 +151,7 @@ where
         ));
     }
 
-    let mut provider = AssetStorage::create(&path.to_path_buf())?;
+    let mut provider = AssetStorage::create(path)?;
     provider.load_all_assets_from_files().await?;
 
     Ok(provider)
@@ -200,7 +197,7 @@ where
         ));
     }
 
-    return Ok(());
+    Ok(())
 }
 
 #[cfg(test)]

@@ -80,7 +80,7 @@ impl TryInto<LegacyAssetDescriptionV2> for LegacyAssetDescriptionV1 {
         Ok(LegacyAssetDescriptionV2 {
             name: self.name,
             creator: self.creator,
-            image_filename: image_filename,
+            image_filename,
             tags: self.tags,
             memo: None,
             booth_item_id: self.booth_item_id,

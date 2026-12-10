@@ -101,18 +101,18 @@ pub struct LegacyPreferenceStoreV5 {
     pub update_channel: UpdateChannel,
 }
 
-impl Into<PreferenceStore> for LegacyPreferenceStoreV5 {
-    fn into(self) -> PreferenceStore {
+impl From<LegacyPreferenceStoreV5> for PreferenceStore {
+    fn from(value: LegacyPreferenceStoreV5) -> Self {
         PreferenceStore {
             file_path: Default::default(),
-            data_dir_path: self.data_dir_path,
-            theme: self.theme,
-            language: self.language,
-            delete_on_import: self.delete_on_import,
-            zip_extraction: self.zip_extraction,
-            use_unitypackage_selected_open: self.use_unitypackage_selected_open,
+            data_dir_path: value.data_dir_path,
+            theme: value.theme,
+            language: value.language,
+            delete_on_import: value.delete_on_import,
+            zip_extraction: value.zip_extraction,
+            use_unitypackage_selected_open: value.use_unitypackage_selected_open,
             use_trash_bin: true,
-            update_channel: self.update_channel,
+            update_channel: value.update_channel,
         }
     }
 }
@@ -132,16 +132,16 @@ pub struct LegacyPreferenceStoreV4 {
     pub update_channel: UpdateChannel,
 }
 
-impl Into<LegacyPreferenceStoreV5> for LegacyPreferenceStoreV4 {
-    fn into(self) -> LegacyPreferenceStoreV5 {
+impl From<LegacyPreferenceStoreV4> for LegacyPreferenceStoreV5 {
+    fn from(value: LegacyPreferenceStoreV4) -> Self {
         LegacyPreferenceStoreV5 {
-            data_dir_path: self.data_dir_path,
-            theme: self.theme,
-            language: self.language,
-            delete_on_import: self.delete_on_import,
+            data_dir_path: value.data_dir_path,
+            theme: value.theme,
+            language: value.language,
+            delete_on_import: value.delete_on_import,
             zip_extraction: true,
-            use_unitypackage_selected_open: self.use_unitypackage_selected_open,
-            update_channel: self.update_channel,
+            use_unitypackage_selected_open: value.use_unitypackage_selected_open,
+            update_channel: value.update_channel,
         }
     }
 }
@@ -160,15 +160,15 @@ pub struct LegacyPreferenceStoreV3 {
     pub update_channel: UpdateChannel,
 }
 
-impl Into<LegacyPreferenceStoreV4> for LegacyPreferenceStoreV3 {
-    fn into(self) -> LegacyPreferenceStoreV4 {
+impl From<LegacyPreferenceStoreV3> for LegacyPreferenceStoreV4 {
+    fn from(value: LegacyPreferenceStoreV3) -> Self {
         LegacyPreferenceStoreV4 {
-            data_dir_path: self.data_dir_path,
-            theme: self.theme,
+            data_dir_path: value.data_dir_path,
+            theme: value.theme,
             language: LanguageCode::JaJp,
-            delete_on_import: self.delete_on_import,
-            use_unitypackage_selected_open: self.use_unitypackage_selected_open,
-            update_channel: self.update_channel,
+            delete_on_import: value.delete_on_import,
+            use_unitypackage_selected_open: value.use_unitypackage_selected_open,
+            update_channel: value.update_channel,
         }
     }
 }
@@ -186,13 +186,13 @@ pub struct LegacyPreferenceStoreV2 {
     pub use_unitypackage_selected_open: bool,
 }
 
-impl Into<LegacyPreferenceStoreV3> for LegacyPreferenceStoreV2 {
-    fn into(self) -> LegacyPreferenceStoreV3 {
+impl From<LegacyPreferenceStoreV2> for LegacyPreferenceStoreV3 {
+    fn from(value: LegacyPreferenceStoreV2) -> Self {
         LegacyPreferenceStoreV3 {
-            data_dir_path: self.data_dir_path,
-            theme: self.theme,
-            delete_on_import: self.delete_on_import,
-            use_unitypackage_selected_open: self.use_unitypackage_selected_open,
+            data_dir_path: value.data_dir_path,
+            theme: value.theme,
+            delete_on_import: value.delete_on_import,
+            use_unitypackage_selected_open: value.use_unitypackage_selected_open,
             // for beta testers
             update_channel: UpdateChannel::PreRelease,
         }
@@ -218,13 +218,13 @@ pub struct LegacySkipConfirmationV1 {
     open_managed_dir_on_multiple_unitypackage_found: bool,
 }
 
-impl Into<LegacyPreferenceStoreV2> for LegacyPreferenceStoreV1 {
-    fn into(self) -> LegacyPreferenceStoreV2 {
+impl From<LegacyPreferenceStoreV1> for LegacyPreferenceStoreV2 {
+    fn from(value: LegacyPreferenceStoreV1) -> Self {
         LegacyPreferenceStoreV2 {
-            data_dir_path: self.data_dir_path,
-            theme: self.theme,
-            delete_on_import: self.skip_confirmation.delete_file_or_dir_on_import,
-            use_unitypackage_selected_open: !self
+            data_dir_path: value.data_dir_path,
+            theme: value.theme,
+            delete_on_import: value.skip_confirmation.delete_file_or_dir_on_import,
+            use_unitypackage_selected_open: !value
                 .skip_confirmation
                 .open_managed_dir_on_multiple_unitypackage_found,
         }

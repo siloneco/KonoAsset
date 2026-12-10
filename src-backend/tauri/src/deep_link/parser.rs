@@ -4,7 +4,7 @@ use tauri::Url;
 
 use super::definitions::{AddAssetDeepLink, DeepLinkAction};
 
-pub fn parse(args: &Vec<String>) -> Vec<DeepLinkAction> {
+pub fn parse(args: &[String]) -> Vec<DeepLinkAction> {
     if args.len() < 2 {
         return vec![];
     }
@@ -14,7 +14,7 @@ pub fn parse(args: &Vec<String>) -> Vec<DeepLinkAction> {
     for i in 1..args.len() {
         let arg = &args[i];
 
-        let result = Url::parse(&arg);
+        let result = Url::parse(arg);
         if result.is_err() {
             continue;
         }
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn test_parse() {
-        let parsed = parse(&vec![
+        let parsed = parse(&[
             "konoasset.exe".to_string(),
             "konoasset://add-asset?path=.%2Ftest1.txt&path=.%2Ftest2.txt&boothItemId=123"
                 .to_string(),

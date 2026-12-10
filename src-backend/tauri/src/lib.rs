@@ -1,4 +1,6 @@
-use std::{path::PathBuf, sync::Arc};
+#[cfg(any(test, all(debug_assertions, not(feature = "e2e"))))]
+use std::path::PathBuf;
+use std::{path::Path, sync::Arc};
 
 use booth::{BoothFetcher, PximgResolver};
 use command::generate_tauri_specta_builder;
@@ -79,7 +81,7 @@ pub fn run() {
         let _ = window.set_focus();
 
         let deep_links = parse_args_to_deep_links(&args);
-        execute_deep_links(&app, &deep_links);
+        execute_deep_links(app, &deep_links);
     }));
 
     let window_state_flags = StateFlags::SIZE | StateFlags::MAXIMIZED | StateFlags::POSITION;
@@ -179,7 +181,7 @@ pub fn run() {
             };
 
             let data_dir = pref_store.get_data_dir().clone();
-            let update_channel = pref_store.update_channel.clone();
+            let update_channel = pref_store.update_channel;
             let state_handler = StateHandler::load_or_default(state_file_path);
 
             let pximg_resolver = PximgResolver::new(data_dir.join("images"), VERSION);
@@ -262,7 +264,7 @@ fn get_update_handler(app: AppHandle, channel: &UpdateChannel) -> UpdateHandler 
 
 fn load_preference_store(
     _app: &AppHandle,
-    app_local_data_dir: &PathBuf,
+    app_local_data_dir: &Path,
 ) -> Result<PreferenceStore, String> {
     let preference_path = app_local_data_dir.join("preference.json");
 
@@ -282,13 +284,10 @@ fn load_preference_store(
     };
 
     loader::wrapper::load_preference_store(preference_path, default_data_dir_path)
-        .map_err(|err| format!("Failed to load preference.json: {}", err.to_string()))
+        .map_err(|err| format!("Failed to load preference.json: {}", err))
 }
 
-fn load_store_provider(
-    data_dir: &PathBuf,
-    app_local_dir: &PathBuf,
-) -> Result<AssetStorage, String> {
+fn load_store_provider(data_dir: &Path, app_local_dir: &Path) -> Result<AssetStorage, String> {
     let result = AssetStorage::create(data_dir);
 
     let mut store_provider = match result {
@@ -321,7 +320,7 @@ fn load_store_provider(
 
 async fn migrate_legacy_backup_dir(
     provider: &AssetStorage,
-    metadata_backup_dir: &PathBuf,
+    metadata_backup_dir: &Path,
 ) -> Result<(), String> {
     let data_dir = provider.data_dir();
     let legacy_metadata_backup_dir = data_dir.join("metadata").join("backups");
@@ -332,7 +331,7 @@ async fn migrate_legacy_backup_dir(
 
     modify_guard::copy_dir(
         legacy_metadata_backup_dir,
-        metadata_backup_dir.clone(),
+        metadata_backup_dir.to_path_buf(),
         true,
         FileTransferGuard::src(data_dir),
         |_, _| {},
@@ -343,7 +342,7 @@ async fn migrate_legacy_backup_dir(
     Ok(())
 }
 
-fn cleanup_images_dir(data_dir: &PathBuf) {
+fn cleanup_images_dir(data_dir: &Path) {
     tauri::async_runtime::block_on(async move {
         if let Err(e) = delete_temporary_images(data_dir).await {
             log::warn!("Failed to delete temporary images: {}", e);

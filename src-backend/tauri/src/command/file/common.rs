@@ -28,7 +28,7 @@ pub async fn get_directory_path(
         None => {
             let err = format!("Failed to convert path to string (id = {:?})", id);
             log::error!("{}", err);
-            return Err(err);
+            Err(err)
         }
     }
 }
@@ -49,7 +49,7 @@ pub async fn list_unitypackage_files(
         return Err(err);
     }
 
-    Ok(find_unitypackage(&dir)?)
+    find_unitypackage(&dir)
 }
 
 #[tauri::command]
@@ -96,7 +96,7 @@ pub async fn migrate_data_dir(
     let cloned_pximg_resolver = (*pximg_resolver).clone();
     let cloned_app_handle = (*handle).clone();
 
-    let task = task_container.lock().await.run(async move {
+    task_container.lock().await.run(async move {
         let mut basic_store = cloned_basic_store.lock().await;
 
         if migrate_data {
@@ -136,11 +136,9 @@ pub async fn migrate_data_dir(
             .await
             .change_images_dir(new_path.join("images"));
 
-        if !migrate_data {
-            if let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await {
-                log::error!("Failed to load all assets from files: {}", e);
-                return Err(e);
-            }
+        if !migrate_data && let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await {
+            log::error!("Failed to load all assets from files: {}", e);
+            return Err(e);
         }
 
         log::info!(
@@ -149,9 +147,7 @@ pub async fn migrate_data_dir(
         );
 
         Ok(())
-    });
-
-    task
+    })
 }
 
 #[tauri::command]
@@ -166,12 +162,10 @@ pub async fn get_image_absolute_path(
 
     match path.to_str() {
         Some(ans) => Ok(ans.to_string()),
-        None => {
-            return Err(format!(
-                "Failed to get absolute path for image (filename = {})",
-                filename
-            ));
-        }
+        None => Err(format!(
+            "Failed to get absolute path for image (filename = {})",
+            filename
+        )),
     }
 }
 

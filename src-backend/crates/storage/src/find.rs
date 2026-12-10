@@ -62,7 +62,7 @@ pub fn find_unitypackage<P: AsRef<Path>>(dir: P) -> Result<HashMap<String, Vec<F
             .unwrap_or(OsStr::new(""))
             .to_str()
             .unwrap_or("");
-        if extension.to_ascii_lowercase() != "unitypackage" {
+        if extension.eq_ignore_ascii_case("unitypackage") {
             continue;
         }
 
@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(top.len(), 2);
 
         assert_eq!(inside_dir.len(), 1);
-        assert_eq!(result.get("__MACOSX").is_none(), true);
+        assert!(!result.contains_key("__MACOSX"));
 
         assert_eq!(top[0].file_name, case_insensitive_filename);
         assert_eq!(top[1].file_name, normal_filename);

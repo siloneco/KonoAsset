@@ -23,7 +23,7 @@ where
 
     log::info!("{}", path.display());
 
-    let reader = std::fs::File::open(&path)?;
+    let reader = std::fs::File::open(path)?;
     let preference: Result<PreferenceStore, _> =
         serde_json::from_reader::<_, VersionedPreferences>(reader)?.try_into();
 

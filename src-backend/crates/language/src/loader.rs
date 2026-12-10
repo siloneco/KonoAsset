@@ -17,5 +17,5 @@ where
         )
     })?;
 
-    return Ok(data.into());
+    Ok(data.into())
 }

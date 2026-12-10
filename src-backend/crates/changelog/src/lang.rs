@@ -46,9 +46,9 @@ where
             continue;
         }
 
-        let features = localize_entries(&item.features, &preferred_language);
-        let fixes = localize_entries(&item.fixes, &preferred_language);
-        let others = localize_entries(&item.others, &preferred_language);
+        let features = localize_entries(&item.features, preferred_language);
+        let fixes = localize_entries(&item.fixes, preferred_language);
+        let others = localize_entries(&item.others, preferred_language);
 
         changes.push(LocalizedChanges::new(
             item.version.clone(),
@@ -71,7 +71,7 @@ fn localize_entries(entries: &[ChangelogEntry], preferred_language: &LanguageCod
             let localized = entry
                 .langs
                 .iter()
-                .find(|lang| lang.lang.is_language_supported(&preferred_language))
+                .find(|lang| lang.lang.is_language_supported(preferred_language))
                 .map(|lang| lang.text.clone());
 
             localized.unwrap_or_else(|| entry.text.clone())
@@ -98,7 +98,7 @@ mod tests {
 
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].version, "2.0.0");
-        assert_eq!(result[0].pre_release, false);
+        assert!(!result[0].pre_release);
         assert_eq!(result[0].features.len(), 1);
         assert_eq!(result[0].fixes.len(), 1);
         assert_eq!(result[0].others.len(), 1);

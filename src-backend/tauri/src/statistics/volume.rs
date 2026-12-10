@@ -1,4 +1,8 @@
-use std::{collections::HashSet, path::PathBuf, sync::Arc};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use model::{AssetTrait, AssetType};
 use serde::Serialize;
@@ -92,7 +96,7 @@ pub async fn calculate_asset_volumes(
 }
 
 async fn calculate_volume_for_assets<T: AssetTrait>(
-    data_dir: &PathBuf,
+    data_dir: &Path,
     app_handle: &AppHandle,
     asset_type: AssetType,
     assets: &HashSet<T>,
