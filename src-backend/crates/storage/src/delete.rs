@@ -322,7 +322,6 @@ mod tests {
         // Test deleting a non-existent asset
         let non_existent_id = Uuid::new_v4();
         let result = delete_asset_from_store(&app_dir, store, non_existent_id, false).await;
-        assert!(result.is_ok());
-        assert!(result.unwrap());
+        assert_eq!(result, Ok(false));
     }
 }
