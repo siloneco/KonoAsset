@@ -53,7 +53,6 @@ export const commands = {
 	getDirectoryPath: (id: string) => typedError<string, string>(__TAURI_INVOKE("get_directory_path", { id })),
 	listUnitypackageFiles: (id: string) => typedError<{ [key in string]: FileInfo[] }, string>(__TAURI_INVOKE("list_unitypackage_files", { id })),
 	migrateDataDir: (newPath: string, migrateData: boolean) => typedError<string, string>(__TAURI_INVOKE("migrate_data_dir", { newPath, migrateData })),
-	getImageAbsolutePath: (filename: string) => typedError<string, string>(__TAURI_INVOKE("get_image_absolute_path", { filename })),
 	extractNonExistentPaths: (paths: string[]) => typedError<string[], string>(__TAURI_INVOKE("extract_non_existent_paths", { paths })),
 	requireInitialSetup: () => typedError<boolean, string>(__TAURI_INVOKE("require_initial_setup")),
 	getPreferences: () => typedError<PreferenceStore_Serialize, string>(__TAURI_INVOKE("get_preferences")),

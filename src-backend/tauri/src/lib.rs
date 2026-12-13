@@ -33,6 +33,7 @@ mod app_paths;
 mod command;
 mod deep_link;
 mod definitions;
+mod image_protocol;
 mod importer;
 mod statistics;
 mod updater;
@@ -109,7 +110,7 @@ pub fn run() {
     tauri_builder
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(window_state.build())
-        .plugin(tauri_plugin_shell::init())
+        .register_asynchronous_uri_scheme_protocol("konoasset-image", image_protocol::handle)
         .plugin(dialog_plugin)
         .plugin(tauri_plugin_deep_link::init())
         .invoke_handler(builder.invoke_handler())

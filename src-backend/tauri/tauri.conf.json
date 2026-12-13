@@ -21,11 +21,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost https://media.konoasset.dev/",
-      "assetProtocol": {
-        "enable": true,
-        "scope": ["**"]
-      }
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' konoasset-image: http://konoasset-image.localhost https://media.konoasset.dev/"
     }
   },
   "bundle": {
@@ -41,18 +37,26 @@
     ],
     "windows": {
       "nsis": {
-        "languages": ["English", "Japanese", "Korean"]
+        "languages": [
+          "English",
+          "Japanese",
+          "Korean"
+        ]
       }
     }
   },
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVENjIwRUZCQjg1Rjk0RjUKUldUMWxGKzQrdzVpN1hlT0hrcEpaK0Q1RXFKVzF2YXMzNFJZVDBVSHh6djJNNU1zQ2hMR05oTHYK",
-      "endpoints": ["https://releases.konoasset.dev/manifests/latest.json"]
+      "endpoints": [
+        "https://releases.konoasset.dev/manifests/latest.json"
+      ]
     },
     "deep-link": {
       "desktop": {
-        "schemes": ["konoasset"]
+        "schemes": [
+          "konoasset"
+        ]
       }
     }
   }

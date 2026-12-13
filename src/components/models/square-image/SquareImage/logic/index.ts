@@ -1,6 +1,10 @@
 import { commands } from '@/lib/bindings'
 import { convertFileSrc } from '@tauri-apps/api/core'
 
+export const imageSrc = (filename: string) => {
+  return convertFileSrc(filename, 'konoasset-image')
+}
+
 type LoadImageFromUrlProps = {
   url: string
   setLoading: (loading: boolean) => void
@@ -25,34 +29,11 @@ export const loadImageFromUrl = async ({
 
     const filename = result.data
 
-    await updateSrcFromFilename({
-      filename,
-      setSrc,
-    })
+    setSrc(imageSrc(filename))
 
     return filename
   } finally {
     clearTimeout(timeout)
     setLoading(false)
   }
-}
-
-type UpdateSrcFromFilenameProps = {
-  filename: string
-  setSrc: (src: string | undefined) => void
-}
-
-export const updateSrcFromFilename = async ({
-  filename,
-  setSrc,
-}: UpdateSrcFromFilenameProps) => {
-  const result = await commands.getImageAbsolutePath(filename)
-
-  if (result.status === 'error') {
-    console.error(result.error)
-    setSrc(undefined)
-    return
-  }
-
-  setSrc(convertFileSrc(result.data))
 }

@@ -152,25 +152,6 @@ pub async fn migrate_data_dir(
 
 #[tauri::command]
 #[specta::specta]
-pub async fn get_image_absolute_path(
-    basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
-    filename: String,
-) -> Result<String, String> {
-    let mut path = basic_store.lock().await.data_dir();
-    path.push("images");
-    path.push(&filename);
-
-    match path.to_str() {
-        Some(ans) => Ok(ans.to_string()),
-        None => Err(format!(
-            "Failed to get absolute path for image (filename = {})",
-            filename
-        )),
-    }
-}
-
-#[tauri::command]
-#[specta::specta]
 pub async fn extract_non_existent_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
     let mut non_existent_paths = Vec::new();
 

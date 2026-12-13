@@ -3,7 +3,7 @@ import { commands } from '@/lib/bindings'
 import { downloadDir } from '@tauri-apps/api/path'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { loadImageFromUrl, updateSrcFromFilename } from '../logic'
+import { imageSrc, loadImageFromUrl } from '../logic'
 
 // 不安定な画像形式やテストできなかったものはコメントアウトしています
 const IMAGE_EXTENSIONS = [
@@ -63,21 +63,7 @@ export const useSquareImage = ({
   const latestLoadIdRef = useRef(0)
 
   useEffect(() => {
-    if (!filename) {
-      setSrc(undefined)
-      return
-    }
-
-    setLoading(true)
-
-    try {
-      updateSrcFromFilename({
-        filename,
-        setSrc,
-      })
-    } finally {
-      setLoading(false)
-    }
+    setSrc(filename ? imageSrc(filename) : undefined)
   }, [filename])
 
   const [prevImageUrls, setPrevImageUrls] = useState<string[] | undefined>(
@@ -166,10 +152,7 @@ export const useSquareImage = ({
 
     onUserImageSelect?.(filename)
 
-    updateSrcFromFilename({
-      filename,
-      setSrc,
-    })
+    setSrc(imageSrc(filename))
   }, [t, onUserImageSelect])
 
   const selectUserImage = useMemo(() => {

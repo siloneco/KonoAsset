@@ -6,8 +6,11 @@
     "main"
   ],
   "permissions": [
-    "core:default",
-    "shell:allow-open",
-    "dialog:default"
+    "core:app:allow-version",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:path:allow-resolve-directory",
+    "dialog:allow-open",
+    "dialog:allow-save"
   ]
 }
