@@ -7,7 +7,7 @@ use storage::{
     find::{FileInfo, find_unitypackage},
 };
 use task::TaskContainer;
-use tauri::{AppHandle, State, async_runtime::Mutex};
+use tauri::{AppHandle, Manager, State, async_runtime::Mutex};
 use tauri_specta::Event;
 use uuid::Uuid;
 
@@ -56,7 +56,6 @@ pub async fn list_unitypackage_files(
 #[specta::specta]
 pub async fn migrate_data_dir(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
-    basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     pximg_resolver: State<'_, Arc<Mutex<PximgResolver>>>,
     handle: State<'_, AppHandle>,
@@ -91,15 +90,28 @@ pub async fn migrate_data_dir(
         }
     }
 
-    let cloned_basic_store = (*basic_store).clone();
+    // AssetStorage の初期化に失敗していると state が登録されていない。
+    // その場合でもセットアップ画面からデータフォルダを変更できるよう、
+    // try_state で取得する (移行・再読み込みはストレージがある場合のみ行う)。
+    let cloned_basic_store: Option<Arc<Mutex<AssetStorage>>> = handle
+        .try_state::<Arc<Mutex<AssetStorage>>>()
+        .map(|state| (*state).clone());
     let cloned_preference = (*preference).clone();
     let cloned_pximg_resolver = (*pximg_resolver).clone();
     let cloned_app_handle = (*handle).clone();
 
     task_container.lock().await.run(async move {
-        let mut basic_store = cloned_basic_store.lock().await;
+        let mut basic_store = match &cloned_basic_store {
+            Some(store) => Some(store.lock().await),
+            None => None,
+        };
 
         if migrate_data {
+            let basic_store = basic_store.as_mut().ok_or_else(|| {
+                let msg = "Asset storage is not initialized; cannot migrate data".to_string();
+                log::error!("{}", msg);
+                msg
+            })?;
             log::info!("Migrating data to new path: {}", new_path.display());
 
             let progress_callback = |percentage: f32, filename: String| {
@@ -136,7 +148,10 @@ pub async fn migrate_data_dir(
             .await
             .change_images_dir(new_path.join("images"));
 
-        if !migrate_data && let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await {
+        if !migrate_data
+            && let Some(basic_store) = basic_store.as_mut()
+            && let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await
+        {
             log::error!("Failed to load all assets from files: {}", e);
             return Err(e);
         }
