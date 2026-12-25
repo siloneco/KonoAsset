@@ -11,7 +11,7 @@ use tauri::{AppHandle, Manager, State, async_runtime::Mutex};
 use tauri_specta::Event;
 use uuid::Uuid;
 
-use crate::definitions::entities::ProgressEvent;
+use crate::definitions::entities::{LoadResult, ProgressEvent};
 
 #[tauri::command]
 #[specta::specta]
@@ -92,10 +92,52 @@ pub async fn migrate_data_dir(
 
     // AssetStorage の初期化に失敗していると state が登録されていない。
     // その場合でもセットアップ画面からデータフォルダを変更できるよう、
-    // try_state で取得する (移行・再読み込みはストレージがある場合のみ行う)。
+    // try_state で取得する。
     let cloned_basic_store: Option<Arc<Mutex<AssetStorage>>> = handle
         .try_state::<Arc<Mutex<AssetStorage>>>()
         .map(|state| (*state).clone());
+
+    if cloned_basic_store.is_none() && !migrate_data {
+        // 変更先のデータフォルダで改めて初期化する。失敗した場合は
+        // preference を書き換えずにエラーを返し、セットアップ画面で
+        // エラーを表示して再度フォルダを選択できるようにする。
+        // セットアップ完了前に LoadResult へ反映するため、タスクではなく
+        // ここで完了させる。
+        let app_local_data_dir = crate::app_paths::local_data_dir(&handle).map_err(|e| {
+            let msg = format!("Failed to get app local data directory: {}", e);
+            log::error!("{}", msg);
+            msg
+        })?;
+        let store_provider =
+            crate::load_store_provider_async(&new_path, &app_local_data_dir).await?;
+
+        let mut preference = preference.lock().await;
+        let mut new_preference = preference.clone();
+        new_preference.set_data_dir(new_path.clone());
+        loader::wrapper::save_preference_store(&new_preference).map_err(|e| e.to_string())?;
+        preference.overwrite(&new_preference);
+        drop(preference);
+
+        pximg_resolver
+            .lock()
+            .await
+            .change_images_dir(new_path.join("images"));
+
+        if !handle.manage(Arc::new(Mutex::new(store_provider))) {
+            log::warn!("AssetStorage state was already managed");
+        }
+        if let Some(load_result) = handle.try_state::<Arc<Mutex<LoadResult>>>() {
+            *load_result.lock().await = LoadResult::success();
+        }
+
+        log::info!(
+            "Successfully changed data directory to: {}",
+            new_path.display()
+        );
+
+        return task_container.lock().await.run(async { Ok(()) });
+    }
+
     let cloned_preference = (*preference).clone();
     let cloned_pximg_resolver = (*pximg_resolver).clone();
     let cloned_app_handle = (*handle).clone();
