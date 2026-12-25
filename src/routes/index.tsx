@@ -12,7 +12,15 @@ export const Route = createFileRoute('/')({
       })
     }
 
-    return await commands.getLoadStatus()
+    const loadStatus = await commands.getLoadStatus()
+    if (loadStatus.status === 'error') {
+      return {
+        success: false,
+        preferenceLoaded: false,
+        message: loadStatus.error,
+      }
+    }
+    return loadStatus.data
   },
   gcTime: 0,
   component: RouteComponent,
