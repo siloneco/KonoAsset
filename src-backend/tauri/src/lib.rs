@@ -158,7 +158,7 @@ pub fn run() {
                 Err(e) => {
                     let error = format!("Failed to get app local data directory: {}", e);
                     log::error!("{}", error);
-                    app.manage(LoadResult::error(false, error));
+                    app.manage(arc_mutex(LoadResult::error(false, error)));
 
                     // Err を返すとアプリケーションが終了してしまうため Ok を返す
                     return Ok(());
@@ -174,7 +174,7 @@ pub fn run() {
                 Ok(pref_store) => pref_store,
                 Err(err) => {
                     log::error!("{}", err);
-                    app.manage(LoadResult::error(false, err));
+                    app.manage(arc_mutex(LoadResult::error(false, err)));
 
                     // Err を返すとアプリケーションが終了してしまうため Ok を返す
                     return Ok(());
@@ -195,11 +195,14 @@ pub fn run() {
             )));
             app.manage(arc_mutex(state_handler));
 
-            let store_provider = match load_store_provider(&data_dir, &app_local_data_dir) {
+            let store_provider = match tauri::async_runtime::block_on(load_store_provider(
+                &data_dir,
+                &app_local_data_dir,
+            )) {
                 Ok(store_provider) => store_provider,
                 Err(err) => {
                     log::error!("{}", err);
-                    app.manage(LoadResult::error(true, err));
+                    app.manage(arc_mutex(LoadResult::error(true, err)));
 
                     // Err を返すとアプリケーションが終了してしまうため Ok を返す
                     return Ok(());
@@ -207,7 +210,7 @@ pub fn run() {
             };
 
             app.manage(arc_mutex(store_provider));
-            app.manage(LoadResult::success());
+            app.manage(arc_mutex(LoadResult::success()));
 
             cleanup_images_dir(&data_dir);
 
@@ -288,31 +291,24 @@ fn load_preference_store(
         .map_err(|err| format!("Failed to load preference.json: {}", err))
 }
 
-fn load_store_provider(data_dir: &Path, app_local_dir: &Path) -> Result<AssetStorage, String> {
-    let result = AssetStorage::create(data_dir);
-
-    let mut store_provider = match result {
-        Ok(store_provider) => store_provider,
-        Err(err) => {
-            return Err(format!("Failed to create store provider: {}", err));
-        }
-    };
-
-    let store_provider_ref = &mut store_provider;
+pub(crate) async fn load_store_provider(
+    data_dir: &Path,
+    app_local_dir: &Path,
+) -> Result<AssetStorage, String> {
+    let mut store_provider = AssetStorage::create(data_dir)
+        .map_err(|err| format!("Failed to create store provider: {}", err))?;
 
     let metadata_backup_dir = app_local_dir.join("backups").join("metadata");
 
-    let result = tauri::async_runtime::block_on(async move {
-        if let Err(e) = migrate_legacy_backup_dir(store_provider_ref, &metadata_backup_dir).await {
-            log::error!("Failed to migrate legacy backup dir: {}", e);
-        }
+    if let Err(e) = migrate_legacy_backup_dir(&store_provider, &metadata_backup_dir).await {
+        log::error!("Failed to migrate legacy backup dir: {}", e);
+    }
 
-        // 読み込みに成功してからバックアップする(壊れたJSONのバックアップ化と、正常な古いバックアップの削除を防ぐ)
-        store_provider_ref.load_all_assets_from_files().await?;
-        store_provider_ref.create_backup(metadata_backup_dir).await
-    });
+    // 読み込みに成功してからバックアップする(壊れたJSONのバックアップ化と、正常な古いバックアップの削除を防ぐ)
+    store_provider.load_all_assets_from_files().await?;
+    let backup_result = store_provider.create_backup(metadata_backup_dir).await;
 
-    if let Err(err) = result {
+    if let Err(err) = backup_result {
         return Err(format!("Failed to load metadata: {}", err));
     }
 

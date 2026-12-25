@@ -7,11 +7,11 @@ use storage::{
     find::{FileInfo, find_unitypackage},
 };
 use task::TaskContainer;
-use tauri::{AppHandle, State, async_runtime::Mutex};
+use tauri::{AppHandle, Manager, State, async_runtime::Mutex};
 use tauri_specta::Event;
 use uuid::Uuid;
 
-use crate::definitions::entities::ProgressEvent;
+use crate::definitions::entities::{LoadResult, ProgressEvent};
 
 #[tauri::command]
 #[specta::specta]
@@ -56,7 +56,6 @@ pub async fn list_unitypackage_files(
 #[specta::specta]
 pub async fn migrate_data_dir(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
-    basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     pximg_resolver: State<'_, Arc<Mutex<PximgResolver>>>,
     handle: State<'_, AppHandle>,
@@ -91,13 +90,63 @@ pub async fn migrate_data_dir(
         }
     }
 
-    let cloned_basic_store = (*basic_store).clone();
-    let cloned_preference = (*preference).clone();
-    let cloned_pximg_resolver = (*pximg_resolver).clone();
+    // AssetStorage の初期化に失敗していると state が登録されていない
+    // その場合でもセットアップ画面からデータフォルダを変更できるよう try_state で取得する
+    let Some(asset_storage) = handle.try_state::<Arc<Mutex<AssetStorage>>>() else {
+        if migrate_data {
+            let msg = "Asset storage is not initialized; cannot migrate data".to_string();
+            log::error!("{}", msg);
+            return Err(msg);
+        }
+
+        // 指定されたパスで load を試みる
+        // 成功した場合は AssetStorage を manage し LoadResult を success にする
+        // 失敗した場合は再選択できるようにする
+        let app_local_data_dir = crate::app_paths::local_data_dir(&handle).map_err(|e| {
+            let msg = format!("Failed to get app local data directory: {}", e);
+            log::error!("{}", msg);
+            msg
+        })?;
+        let asset_storage = crate::load_store_provider(&new_path, &app_local_data_dir).await?;
+
+        // preference 更新
+        {
+            let mut preference = preference.lock().await;
+
+            let mut new_preference = preference.clone();
+            new_preference.set_data_dir(new_path.clone());
+
+            loader::wrapper::save_preference_store(&new_preference).map_err(|e| e.to_string())?;
+            preference.overwrite(&new_preference);
+        }
+
+        pximg_resolver
+            .lock()
+            .await
+            .change_images_dir(new_path.join("images"));
+
+        if !handle.manage(Arc::new(Mutex::new(asset_storage))) {
+            log::warn!("AssetStorage state was already managed");
+        }
+        if let Some(load_result) = handle.try_state::<Arc<Mutex<LoadResult>>>() {
+            *load_result.lock().await = LoadResult::success();
+        }
+
+        log::info!(
+            "Successfully changed data directory to: {}",
+            new_path.display()
+        );
+
+        return task_container.lock().await.run(async { Ok(()) });
+    };
+
+    let asset_storage = Arc::clone(&asset_storage);
+    let cloned_preference = Arc::clone(&preference);
+    let cloned_pximg_resolver = Arc::clone(&pximg_resolver);
     let cloned_app_handle = (*handle).clone();
 
     task_container.lock().await.run(async move {
-        let mut basic_store = cloned_basic_store.lock().await;
+        let mut asset_storage = asset_storage.lock().await;
 
         if migrate_data {
             log::info!("Migrating data to new path: {}", new_path.display());
@@ -108,7 +157,7 @@ pub async fn migrate_data_dir(
                 }
             };
 
-            let result = basic_store
+            let result = asset_storage
                 .migrate_data_dir(&new_path, progress_callback)
                 .await
                 .map_err(|e| {
@@ -136,7 +185,7 @@ pub async fn migrate_data_dir(
             .await
             .change_images_dir(new_path.join("images"));
 
-        if !migrate_data && let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await {
+        if !migrate_data && let Err(e) = asset_storage.set_data_dir_and_reload(&new_path).await {
             log::error!("Failed to load all assets from files: {}", e);
             return Err(e);
         }
