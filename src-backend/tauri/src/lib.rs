@@ -195,7 +195,10 @@ pub fn run() {
             )));
             app.manage(arc_mutex(state_handler));
 
-            let store_provider = match load_store_provider(&data_dir, &app_local_data_dir) {
+            let store_provider = match tauri::async_runtime::block_on(load_store_provider(
+                &data_dir,
+                &app_local_data_dir,
+            )) {
                 Ok(store_provider) => store_provider,
                 Err(err) => {
                     log::error!("{}", err);
@@ -288,11 +291,7 @@ fn load_preference_store(
         .map_err(|err| format!("Failed to load preference.json: {}", err))
 }
 
-fn load_store_provider(data_dir: &Path, app_local_dir: &Path) -> Result<AssetStorage, String> {
-    tauri::async_runtime::block_on(load_store_provider_async(data_dir, app_local_dir))
-}
-
-pub(crate) async fn load_store_provider_async(
+pub(crate) async fn load_store_provider(
     data_dir: &Path,
     app_local_dir: &Path,
 ) -> Result<AssetStorage, String> {
@@ -306,13 +305,10 @@ pub(crate) async fn load_store_provider_async(
     }
 
     // 読み込みに成功してからバックアップする(壊れたJSONのバックアップ化と、正常な古いバックアップの削除を防ぐ)
-    let result = async {
-        store_provider.load_all_assets_from_files().await?;
-        store_provider.create_backup(metadata_backup_dir).await
-    }
-    .await;
+    store_provider.load_all_assets_from_files().await?;
+    let backup_result = store_provider.create_backup(metadata_backup_dir).await;
 
-    if let Err(err) = result {
+    if let Err(err) = backup_result {
         return Err(format!("Failed to load metadata: {}", err));
     }
 

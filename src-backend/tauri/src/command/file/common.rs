@@ -90,40 +90,42 @@ pub async fn migrate_data_dir(
         }
     }
 
-    // AssetStorage の初期化に失敗していると state が登録されていない。
-    // その場合でもセットアップ画面からデータフォルダを変更できるよう、
-    // try_state で取得する。
-    let cloned_basic_store: Option<Arc<Mutex<AssetStorage>>> = handle
-        .try_state::<Arc<Mutex<AssetStorage>>>()
-        .map(|state| (*state).clone());
+    // AssetStorage の初期化に失敗していると state が登録されていない
+    // その場合でもセットアップ画面からデータフォルダを変更できるよう try_state で取得する
+    let Some(asset_storage) = handle.try_state::<Arc<Mutex<AssetStorage>>>() else {
+        if migrate_data {
+            let msg = "Asset storage is not initialized; cannot migrate data".to_string();
+            log::error!("{}", msg);
+            return Err(msg);
+        }
 
-    if cloned_basic_store.is_none() && !migrate_data {
-        // 変更先のデータフォルダで改めて初期化する。失敗した場合は
-        // preference を書き換えずにエラーを返し、セットアップ画面で
-        // エラーを表示して再度フォルダを選択できるようにする。
-        // セットアップ完了前に LoadResult へ反映するため、タスクではなく
-        // ここで完了させる。
+        // 指定されたパスで load を試みる
+        // 成功した場合は AssetStorage を manage し LoadResult を success にする
+        // 失敗した場合は再選択できるようにする
         let app_local_data_dir = crate::app_paths::local_data_dir(&handle).map_err(|e| {
             let msg = format!("Failed to get app local data directory: {}", e);
             log::error!("{}", msg);
             msg
         })?;
-        let store_provider =
-            crate::load_store_provider_async(&new_path, &app_local_data_dir).await?;
+        let asset_storage = crate::load_store_provider(&new_path, &app_local_data_dir).await?;
 
-        let mut preference = preference.lock().await;
-        let mut new_preference = preference.clone();
-        new_preference.set_data_dir(new_path.clone());
-        loader::wrapper::save_preference_store(&new_preference).map_err(|e| e.to_string())?;
-        preference.overwrite(&new_preference);
-        drop(preference);
+        // preference 更新
+        {
+            let mut preference = preference.lock().await;
+
+            let mut new_preference = preference.clone();
+            new_preference.set_data_dir(new_path.clone());
+
+            loader::wrapper::save_preference_store(&new_preference).map_err(|e| e.to_string())?;
+            preference.overwrite(&new_preference);
+        }
 
         pximg_resolver
             .lock()
             .await
             .change_images_dir(new_path.join("images"));
 
-        if !handle.manage(Arc::new(Mutex::new(store_provider))) {
+        if !handle.manage(Arc::new(Mutex::new(asset_storage))) {
             log::warn!("AssetStorage state was already managed");
         }
         if let Some(load_result) = handle.try_state::<Arc<Mutex<LoadResult>>>() {
@@ -136,24 +138,17 @@ pub async fn migrate_data_dir(
         );
 
         return task_container.lock().await.run(async { Ok(()) });
-    }
+    };
 
-    let cloned_preference = (*preference).clone();
-    let cloned_pximg_resolver = (*pximg_resolver).clone();
+    let asset_storage = Arc::clone(&asset_storage);
+    let cloned_preference = Arc::clone(&preference);
+    let cloned_pximg_resolver = Arc::clone(&pximg_resolver);
     let cloned_app_handle = (*handle).clone();
 
     task_container.lock().await.run(async move {
-        let mut basic_store = match &cloned_basic_store {
-            Some(store) => Some(store.lock().await),
-            None => None,
-        };
+        let mut asset_storage = asset_storage.lock().await;
 
         if migrate_data {
-            let basic_store = basic_store.as_mut().ok_or_else(|| {
-                let msg = "Asset storage is not initialized; cannot migrate data".to_string();
-                log::error!("{}", msg);
-                msg
-            })?;
             log::info!("Migrating data to new path: {}", new_path.display());
 
             let progress_callback = |percentage: f32, filename: String| {
@@ -162,7 +157,7 @@ pub async fn migrate_data_dir(
                 }
             };
 
-            let result = basic_store
+            let result = asset_storage
                 .migrate_data_dir(&new_path, progress_callback)
                 .await
                 .map_err(|e| {
@@ -190,10 +185,7 @@ pub async fn migrate_data_dir(
             .await
             .change_images_dir(new_path.join("images"));
 
-        if !migrate_data
-            && let Some(basic_store) = basic_store.as_mut()
-            && let Err(e) = basic_store.set_data_dir_and_reload(&new_path).await
-        {
+        if !migrate_data && let Err(e) = asset_storage.set_data_dir_and_reload(&new_path).await {
             log::error!("Failed to load all assets from files: {}", e);
             return Err(e);
         }
