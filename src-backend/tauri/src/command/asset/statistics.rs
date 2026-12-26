@@ -10,7 +10,6 @@ use crate::statistics::{
 };
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_registration_statistics(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
 ) -> Result<Vec<AssetRegistrationStatistics>, String> {
@@ -28,7 +27,6 @@ pub async fn get_registration_statistics(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn execute_volume_statistics_calculation_task(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     statistics_cache: State<'_, Arc<Mutex<AssetVolumeStatisticsCache>>>,
@@ -60,7 +58,6 @@ pub async fn execute_volume_statistics_calculation_task(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_volume_statistics_cache(
     statistics_cache: State<'_, Arc<Mutex<AssetVolumeStatisticsCache>>>,
 ) -> Result<Option<Vec<AssetVolumeStatistics>>, String> {

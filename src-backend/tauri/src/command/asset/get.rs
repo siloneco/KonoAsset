@@ -8,7 +8,6 @@ use uuid::Uuid;
 use crate::definitions::results::GetAssetResult;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_asset(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     id: Uuid,
@@ -41,7 +40,6 @@ pub async fn get_asset(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_sorted_asset_summaries(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     sort_by: SortBy,
@@ -129,7 +127,6 @@ pub async fn get_sorted_asset_summaries(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_asset_displays_by_booth_id(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     booth_item_id: u64,

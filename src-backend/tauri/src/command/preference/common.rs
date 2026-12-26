@@ -6,7 +6,6 @@ use tauri::{State, async_runtime::Mutex};
 use crate::definitions::entities::InitialSetup;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn require_initial_setup(
     initial_setup: State<'_, Arc<Mutex<InitialSetup>>>,
 ) -> Result<bool, String> {
@@ -20,7 +19,6 @@ pub async fn require_initial_setup(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_preferences(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
 ) -> Result<PreferenceStore, String> {
@@ -29,7 +27,6 @@ pub async fn get_preferences(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn set_preferences(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
     new_preference: PreferenceStore,

@@ -15,7 +15,6 @@ pub struct PrioritizedEntry {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_creator_names(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,
@@ -137,7 +136,6 @@ pub async fn get_creator_names(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_all_asset_tags(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,
@@ -247,7 +245,6 @@ pub async fn get_all_asset_tags(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_avatar_wearable_categories(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,
@@ -293,7 +290,6 @@ pub async fn get_avatar_wearable_categories(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_world_object_categories(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,
@@ -339,7 +335,6 @@ pub async fn get_world_object_categories(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_other_asset_categories(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,
@@ -385,7 +380,6 @@ pub async fn get_other_asset_categories(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_avatar_wearable_supported_avatars(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     allowed_ids: Option<HashSet<Uuid>>,

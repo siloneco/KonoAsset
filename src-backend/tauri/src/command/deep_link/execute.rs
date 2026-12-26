@@ -6,7 +6,6 @@ use tokio::sync::Mutex;
 use crate::deep_link::definitions::StartupDeepLinkStore;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_startup_deep_link_execution(
     app_handle: State<'_, AppHandle>,
     startup_deep_links: State<'_, Arc<Mutex<StartupDeepLinkStore>>>,

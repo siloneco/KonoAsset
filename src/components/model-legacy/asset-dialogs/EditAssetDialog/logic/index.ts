@@ -3,7 +3,7 @@ import {
   Avatar,
   AvatarWearable,
   commands,
-  GetAssetResult,
+  GetAssetResult_Serialize,
   OtherAsset,
   WorldObject,
 } from '@/lib/bindings'
@@ -178,7 +178,8 @@ const updateOtherAsset = async ({
 export const fetchAssetInformation = async (
   id: string,
 ): Promise<
-  { status: 'ok'; data: GetAssetResult } | { status: 'error'; error: string }
+  | { status: 'ok'; data: GetAssetResult_Serialize }
+  | { status: 'error'; error: string }
 > => {
   const result = await commands.getAsset(id)
   return result

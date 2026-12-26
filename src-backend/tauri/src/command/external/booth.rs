@@ -5,7 +5,6 @@ use model::preference::PreferenceStore;
 use tauri::{State, async_runtime::Mutex};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_asset_info_from_booth(
     booth_fetcher: State<'_, Mutex<BoothFetcher>>,
     booth_item_id: u64,
@@ -34,7 +33,6 @@ pub async fn get_asset_info_from_booth(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resolve_pximg_filename(
     pximg_resolver: State<'_, Arc<Mutex<PximgResolver>>>,
     url: String,
@@ -51,7 +49,6 @@ pub async fn resolve_pximg_filename(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_booth_url(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
     id: u64,

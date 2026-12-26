@@ -4,7 +4,6 @@ use tauri::State;
 use tokio::sync::Mutex;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_current_language_data(
     localization_data: State<'_, Arc<Mutex<LocalizationData>>>,
 ) -> Result<LocalizationData, String> {
@@ -12,7 +11,6 @@ pub async fn get_current_language_data(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn load_language_file(
     localization_data: State<'_, Arc<Mutex<LocalizationData>>>,
     path: PathBuf,

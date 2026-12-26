@@ -5,7 +5,6 @@ use storage::{asset_storage::AssetStorage, definitions::AssetUpdatePayload};
 use tauri::{State, async_runtime::Mutex};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_asset(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,

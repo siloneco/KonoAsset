@@ -8,7 +8,6 @@ use uuid::Uuid;
 use crate::updater::update_handler::UpdateHandler;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_for_update(
     update_handler: State<'_, Arc<Mutex<UpdateHandler>>>,
 ) -> Result<bool, String> {
@@ -29,7 +28,6 @@ pub async fn check_for_update(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn download_update(
     update_handler: State<'_, Arc<Mutex<UpdateHandler>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -63,7 +61,6 @@ pub async fn download_update(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn install_update(
     update_handler: State<'_, Arc<Mutex<UpdateHandler>>>,
 ) -> Result<(), String> {
@@ -84,7 +81,6 @@ pub async fn install_update(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn do_not_notify_update(
     update_handler: State<'_, Arc<Mutex<UpdateHandler>>>,
 ) -> Result<bool, String> {

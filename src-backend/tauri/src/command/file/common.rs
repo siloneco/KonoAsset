@@ -14,7 +14,6 @@ use uuid::Uuid;
 use crate::definitions::entities::{LoadResult, ProgressEvent};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_directory_path(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     id: Uuid,
@@ -34,7 +33,6 @@ pub async fn get_directory_path(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_unitypackage_files(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     id: Uuid,
@@ -53,7 +51,6 @@ pub async fn list_unitypackage_files(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn migrate_data_dir(
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -200,7 +197,6 @@ pub async fn migrate_data_dir(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn extract_non_existent_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>, String> {
     let mut non_existent_paths = Vec::new();
 

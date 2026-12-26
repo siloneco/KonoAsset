@@ -5,7 +5,6 @@ use storage::asset_storage::AssetStorage;
 use tauri::{AppHandle, State, async_runtime::Mutex};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn open_managed_dir(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     id: String,
@@ -18,7 +17,6 @@ pub async fn open_managed_dir(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn open_data_dir(
     pref_store: State<'_, Arc<Mutex<PreferenceStore>>>,
 ) -> Result<(), String> {
@@ -27,7 +25,6 @@ pub async fn open_data_dir(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn open_metadata_dir(
     pref_store: State<'_, Arc<Mutex<PreferenceStore>>>,
 ) -> Result<(), String> {
@@ -36,7 +33,6 @@ pub async fn open_metadata_dir(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn open_asset_data_dir(
     pref_store: State<'_, Arc<Mutex<PreferenceStore>>>,
 ) -> Result<(), String> {
@@ -45,7 +41,6 @@ pub async fn open_asset_data_dir(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn open_app_dir(handle: State<'_, AppHandle>) -> Result<(), String> {
     let path = crate::app_paths::local_data_dir(&handle)
         .map_err(|e| format!("Unable to get app dir: {}", e))?;
@@ -53,13 +48,11 @@ pub fn open_app_dir(handle: State<'_, AppHandle>) -> Result<(), String> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn open_file_in_file_manager(path: PathBuf) -> Result<(), String> {
     file::open_in_file_manager(&path)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn open_logs_dir(handle: State<'_, AppHandle>) -> Result<(), String> {
     let path =
         crate::app_paths::log_dir(&handle).map_err(|e| format!("Unable to get log dir: {}", e))?;

@@ -8,7 +8,6 @@ use uuid::Uuid;
 use crate::adapter;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn import_from_other_data_store(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -60,7 +59,6 @@ pub async fn import_from_other_data_store(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn export_as_konoasset_zip(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -101,7 +99,6 @@ pub async fn export_as_konoasset_zip(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn export_as_human_readable_zip(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,

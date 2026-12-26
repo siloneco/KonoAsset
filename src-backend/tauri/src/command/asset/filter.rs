@@ -5,7 +5,6 @@ use tauri::{State, async_runtime::Mutex};
 use uuid::Uuid;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_filtered_asset_ids(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     request: FilterRequest,

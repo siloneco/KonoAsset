@@ -8,7 +8,6 @@ use uuid::Uuid;
 use crate::importer::import_wrapper::import_additional_data;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn import_file_entries_to_asset(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,

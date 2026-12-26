@@ -6,7 +6,6 @@ use tauri::{State, async_runtime::Mutex};
 use uuid::Uuid;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_asset_deletion(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,

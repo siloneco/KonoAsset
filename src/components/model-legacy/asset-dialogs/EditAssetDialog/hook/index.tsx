@@ -1,4 +1,4 @@
-import { AssetDescription, AssetType } from '@/lib/bindings'
+import { AssetDescription_Serialize, AssetType } from '@/lib/bindings'
 import { AssetFormType } from '@/lib/form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,7 +12,7 @@ import { useAssetFilterStore } from '@/stores/AssetFilterStore'
 
 const setDescriptionToForm = (
   form: AssetFormType,
-  description: AssetDescription,
+  description: AssetDescription_Serialize,
 ) => {
   form.setValue('name', description.name)
   form.setValue('creator', description.creator)

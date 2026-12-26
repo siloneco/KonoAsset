@@ -5,7 +5,6 @@ use tauri::State;
 use tokio::sync::Mutex;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_app_state(
     state_handler: State<'_, Arc<Mutex<StateHandler>>>,
 ) -> Result<AppState, String> {
@@ -14,7 +13,6 @@ pub async fn get_app_state(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn save_app_state(
     state_handler: State<'_, Arc<Mutex<StateHandler>>>,
     state: AppState,

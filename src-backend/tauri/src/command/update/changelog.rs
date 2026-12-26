@@ -10,7 +10,6 @@ use crate::updater::update_handler::UpdateHandler;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_changelog(
     update_handler: State<'_, Arc<Mutex<UpdateHandler>>>,
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,

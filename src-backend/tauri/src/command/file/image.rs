@@ -12,7 +12,6 @@ use uuid::Uuid;
 use crate::definitions::entities::ProgressEvent;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn optimize_and_import_image(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     path: PathBuf,
@@ -68,7 +67,6 @@ pub enum DryOrActual {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn optimize_images_directory(
     asset_storage: State<'_, Arc<Mutex<AssetStorage>>>,
     preference: State<'_, Arc<Mutex<PreferenceStore>>>,

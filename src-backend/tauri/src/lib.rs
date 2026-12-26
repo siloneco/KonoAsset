@@ -45,6 +45,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     generate_tauri_specta_builder()
+        .error_handling(tauri_specta::ErrorHandlingMode::Result)
         .events(collect_events![
             ProgressEvent,
             TaskStatusChanged,
@@ -119,7 +120,7 @@ pub fn run() {
         .manage(arc_mutex(AssetVolumeStatisticsCache::new()))
         .setup(move |app| {
             logging::initialize_logger(app_paths::log_dir(app.handle()).unwrap());
-            builder.mount_events(app);
+            builder.mount_events(app)?;
 
             #[cfg(feature = "e2e")]
             e2e::create_window(app)?;

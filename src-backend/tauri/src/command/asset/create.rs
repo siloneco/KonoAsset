@@ -16,7 +16,6 @@ use crate::{
 };
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_avatar_import(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -58,7 +57,6 @@ pub async fn request_avatar_import(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_avatar_wearable_import(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -105,7 +103,6 @@ pub async fn request_avatar_wearable_import(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_world_object_import(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
@@ -146,7 +143,6 @@ pub async fn request_world_object_import(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn request_other_asset_import(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,

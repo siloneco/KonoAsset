@@ -5,7 +5,6 @@ use uuid::Uuid;
 use crate::{TaskContainer, TaskStatus};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_task_status(
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     id: Uuid,
@@ -28,7 +27,6 @@ pub async fn get_task_status(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn cancel_task_request(
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     id: Uuid,
@@ -50,7 +48,6 @@ pub async fn cancel_task_request(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_task_error(
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     id: Uuid,

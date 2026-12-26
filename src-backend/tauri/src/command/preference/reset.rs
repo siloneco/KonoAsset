@@ -6,7 +6,6 @@ use serde::Deserialize;
 use tauri::{AppHandle, Manager, State, async_runtime::Mutex};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn reset_application(
     handle: State<'_, AppHandle>,
     request: ResetApplicationRequest,

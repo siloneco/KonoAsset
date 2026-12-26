@@ -5,7 +5,6 @@ use tauri::{State, async_runtime::Mutex};
 use uuid::Uuid;
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_asset_dir_entry(
     basic_store: State<'_, Arc<Mutex<AssetStorage>>>,
     id: Uuid,
