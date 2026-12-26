@@ -14,7 +14,7 @@ log.workspace = true
 thiserror.workspace = true
 sanitize-filename.workspace = true
 
-sync_zip = { package = "zip", version = "9.9.0", features = ["rayon"] }
+sync_zip = { package = "zip", version = "9.10.1", features = ["rayon"] }
 
 encoding_rs = "0.8.35"
 sysinfo = { version = "0.40.5", default-features = false, features = [
