@@ -1,6 +1,9 @@
 use std::{future::Future, sync::Arc};
 
-use tokio::{sync::Mutex, task::AbortHandle};
+use tokio::{
+    sync::Mutex,
+    task::{AbortHandle, JoinHandle},
+};
 use uuid::Uuid;
 
 use super::definitions::TaskStatus;
@@ -12,6 +15,7 @@ pub struct CancellableTask {
     status: Arc<Mutex<TaskStatus>>,
     error: Arc<Mutex<Option<String>>>,
     abort_handle: AbortHandle,
+    monitor: JoinHandle<()>,
 }
 
 impl CancellableTask {
@@ -30,7 +34,7 @@ impl CancellableTask {
         let cloned_error = Arc::clone(&error);
         let cloned_callback = status_callback.clone();
 
-        tokio::spawn(async move {
+        let monitor = tokio::spawn(async move {
             let result = task.await;
 
             let mut status = cloned_status.lock().await;
@@ -57,6 +61,7 @@ impl CancellableTask {
             status,
             error,
             abort_handle,
+            monitor,
         }
     }
 
@@ -77,7 +82,8 @@ impl CancellableTask {
 
         self.abort_handle.abort();
 
-        Ok(TaskStatus::Cancelled)
+        (&mut self.monitor).await.map_err(|e| e.to_string())?;
+        Ok(self.get_status().await)
     }
 }
 
@@ -121,6 +127,22 @@ impl TaskContainer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn abort_waits_for_task_drop() {
+        let (tx, mut rx) = tokio::sync::oneshot::channel::<()>();
+        let mut task = CancellableTask::create(None, async move {
+            let _guard = tx;
+            std::future::pending().await
+        });
+
+        assert_eq!(task.abort().await.unwrap(), TaskStatus::Cancelled);
+        assert_eq!(
+            rx.try_recv(),
+            Err(tokio::sync::oneshot::error::TryRecvError::Closed)
+        );
+        assert_eq!(task.get_status().await, TaskStatus::Cancelled);
+    }
 
     #[tokio::test]
     async fn test_task_container() {

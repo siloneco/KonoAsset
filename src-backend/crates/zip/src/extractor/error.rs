@@ -1,5 +1,8 @@
 #[derive(thiserror::Error, Debug)]
 pub enum ZipExtractError {
+    #[error("ZIP extraction cancelled")]
+    Cancelled,
+
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
 

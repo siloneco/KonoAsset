@@ -33,8 +33,7 @@ pub async fn cancel_task_request(
     task_container: State<'_, Arc<Mutex<TaskContainer>>>,
     id: Uuid,
 ) -> Result<TaskStatus, String> {
-    let container = task_container.lock().await;
-    let task = container.get(&id).await;
+    let task = task_container.lock().await.get(&id).await;
 
     match task {
         Some(task) => {

@@ -3,7 +3,7 @@ use std::{
     mem::DropGuard,
     path::{Component, Path, PathBuf},
     sync::{
-        Mutex,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
     thread,
@@ -28,33 +28,36 @@ where
     let src = src.as_ref().to_path_buf();
     let dest = dest.as_ref().to_path_buf();
 
-    let (tx, mut rx) = unbounded_channel();
-    let task = tokio::task::spawn_blocking(move || extract_zip_blocking(&src, &dest, &tx));
-    tokio::pin!(task);
+    let (tx, rx) = unbounded_channel();
+    let running = Arc::new(Mutex::new(()));
+    let worker = Arc::clone(&running);
+    let task = tokio::task::spawn_blocking(move || {
+        let _lock = worker.lock().unwrap();
+        extract_zip_blocking(&src, &dest, &tx)
+    });
 
-    loop {
-        tokio::select! {
-            biased;
-            // 進捗情報がある場合は recv して progress_callback に流す
-            msg = rx.recv() => {
-                match msg {
-                    Some((progress, name)) => progress_callback(progress, name),
-                    None => break,
-                }
-            }
-            // 展開スレッドの完了を待つ
-            res = &mut task => {
-                while let Ok((progress, name)) = rx.try_recv() {
-                    progress_callback(progress, name);
-                }
-                return res.map_err(|e| e.to_string())?.map_err(|e| e.to_string());
-            }
-        }
+    // Future が破棄されたら受信側を閉じ、呼び出し元が展開先を削除する前に
+    // 実行中のワーカーの終了を待つ。未開始のタスクは起動直後に閉鎖を検知する。
+    let mut rx = DropGuard::new(rx, move |mut rx| {
+        rx.close();
+        drop(running.lock());
+    });
+    while let Some((progress, name)) = rx.recv().await {
+        progress_callback(progress, name);
     }
 
     task.await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
+}
+
+type ProgressSender = UnboundedSender<(f32, String)>;
+
+fn check_cancelled(progress: &ProgressSender) -> Result<()> {
+    if progress.is_closed() {
+        return Err(ZipExtractError::Cancelled);
+    }
+    Ok(())
 }
 
 struct FileJob {
@@ -63,11 +66,9 @@ struct FileJob {
     name: String,
 }
 
-fn extract_zip_blocking(
-    src: &Path,
-    dest: &Path,
-    progress: &UnboundedSender<(f32, String)>,
-) -> Result<()> {
+fn extract_zip_blocking(src: &Path, dest: &Path, progress: &ProgressSender) -> Result<()> {
+    check_cancelled(progress)?;
+
     let dest = std::path::absolute(dest)?;
     if dest.is_file() {
         return Err(ZipExtractError::Unknown(format!(
@@ -84,6 +85,7 @@ fn extract_zip_blocking(
         let mut name_bytes = 0u64;
 
         for index in 0..archive.len() {
+            check_cancelled(progress)?;
             let (raw_name, is_dir) = {
                 let file = archive.by_index(index)?;
 
@@ -122,7 +124,9 @@ fn extract_zip_blocking(
     let total = dirs.len() + files.len();
     let done = AtomicUsize::new(0);
 
-    // ディレクトリが元から存在しなかった場合は展開後に自動で削除する
+    check_cancelled(progress)?;
+
+    // 展開先を新しく作る場合は、失敗時やキャンセル時に削除する
     let guard = (!fs::exists(&dest)?).then(|| {
         DropGuard::new(dest.clone(), |dest| {
             let _ = fs::remove_dir_all(dest);
@@ -132,6 +136,7 @@ fn extract_zip_blocking(
 
     // ディレクトリを先に作成する
     for (path, name) in dirs {
+        check_cancelled(progress)?;
         fs::create_dir_all(&path)?;
         report(&done, total, &name, progress);
     }
@@ -139,6 +144,7 @@ fn extract_zip_blocking(
     // ファイルを展開する
     extract_files(src, &files, total, catalog_bytes, &done, progress)?;
 
+    check_cancelled(progress)?;
     // 完了した場合はディレクトリの自動削除をキャンセル
     if let Some(guard) = guard {
         DropGuard::dismiss(guard);
@@ -156,7 +162,7 @@ fn extract_files(
     total: usize,
     catalog_bytes: u64,
     done: &AtomicUsize,
-    progress: &UnboundedSender<(f32, String)>,
+    progress: &ProgressSender,
 ) -> Result<()> {
     if jobs.is_empty() {
         return Ok(());
@@ -173,6 +179,10 @@ fn extract_files(
 
     thread::scope(|scope| {
         for _ in 0..workers {
+            if progress.is_closed() {
+                break;
+            }
+
             scope.spawn(|| {
                 // 各スレッドで個別に archive を開く
                 let mut archive = match fs::File::open(src).and_then(|file| {
@@ -187,7 +197,7 @@ fn extract_files(
 
                 loop {
                     // 他のスレッドがエラーを吐いている場合は処理をせずに終了する
-                    if error.lock().unwrap().is_some() {
+                    if progress.is_closed() || error.lock().unwrap().is_some() {
                         return;
                     }
 
@@ -198,7 +208,7 @@ fn extract_files(
                     };
 
                     // エントリを展開する
-                    if let Err(e) = write_file(&mut archive, job) {
+                    if let Err(e) = write_file(&mut archive, job, progress) {
                         *error.lock().unwrap() = Some(e);
                         return;
                     }
@@ -243,7 +253,11 @@ fn available_memory_bytes() -> Option<u64> {
 }
 
 /// 指定したエントリを archive から展開して、job に指定されたパスに配置する
-fn write_file(archive: &mut ZipArchive<fs::File>, job: &FileJob) -> Result<()> {
+fn write_file(
+    archive: &mut ZipArchive<fs::File>,
+    job: &FileJob,
+    progress: &ProgressSender,
+) -> Result<()> {
     let mut file = archive.by_index(job.index)?;
 
     // ディレクトリがない場合は作成
@@ -257,13 +271,29 @@ fn write_file(archive: &mut ZipArchive<fs::File>, job: &FileJob) -> Result<()> {
         .create_new(true)
         .open(&job.path)?;
 
-    // BufWriter にしようと思ったけど io::copy も 8KiB のバッファを使うし、あんまり速度向上は見込めないと考えた
-    io::copy(&mut file, &mut outfile)?;
-
-    Ok(())
+    copy_entry(&mut file, &mut outfile, progress)
 }
 
-fn report(done: &AtomicUsize, total: usize, name: &str, progress: &UnboundedSender<(f32, String)>) {
+fn copy_entry(
+    mut src: impl io::Read,
+    mut dest: impl io::Write,
+    progress: &ProgressSender,
+) -> Result<()> {
+    let mut buf = [0; 64 * 1024];
+    loop {
+        check_cancelled(progress)?;
+        let len = match src.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(len) => len,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e.into()),
+        };
+        check_cancelled(progress)?;
+        dest.write_all(&buf[..len])?;
+    }
+}
+
+fn report(done: &AtomicUsize, total: usize, name: &str, progress: &ProgressSender) {
     if total == 0 {
         return;
     }
@@ -388,6 +418,49 @@ mod tests {
             .unwrap();
         zip[at] ^= 0xff;
         zip
+    }
+
+    #[tokio::test]
+    async fn abort_waits_for_extraction_cleanup() {
+        let tmp = TestDir::new("abort");
+        let src = tmp.path().join("archive.zip");
+        let dest = tmp.path().join("dest");
+        write_zip(&src, |writer| {
+            let options =
+                SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            for i in 0..2000 {
+                writer.start_file(format!("{i}.txt"), options).unwrap();
+                writer.write_all(&[1; 4096]).unwrap();
+            }
+        });
+
+        let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+        let task = tokio::spawn(super::extract_zip(src, dest.clone(), move |_, _| {
+            let _ = tx.try_send(());
+        }));
+        rx.recv().await.unwrap();
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        assert!(!dest.exists());
+    }
+
+    #[test]
+    fn cancellation_during_read_stops_the_current_file() {
+        struct Reader(tokio::sync::mpsc::UnboundedReceiver<(f32, String)>);
+        impl std::io::Read for Reader {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                assert!(!self.0.is_closed());
+                self.0.close();
+                buf[0] = 1;
+                Ok(1)
+            }
+        }
+
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut output = Vec::new();
+        let result = super::copy_entry(Reader(rx), &mut output, &tx);
+        assert!(matches!(result, Err(super::ZipExtractError::Cancelled)));
+        assert!(output.is_empty());
     }
 
     #[tokio::test]
