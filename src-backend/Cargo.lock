@@ -6784,9 +6784,9 @@ dependencies = [
 
 [[package]]
 name = "zune-jpeg"
-version = "0.5.18"
+version = "0.5.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f25d84c55266551ac4027f7939e6ebec666cc1aeb9cd7e87c4b920bd3873481"
+checksum = "e39092388c778273591853da532df6a144145767ed5e4f7ab7c909e1bd59ca15"
 dependencies = [
  "zune-core",
 ]
