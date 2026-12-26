@@ -54,7 +54,13 @@ async fn image_response(store: &Mutex<AssetStorage>, uri_path: &str) -> Option<R
         .await
         .ok()?;
 
-    if path.parent() != Some(images.as_path()) || !fs::metadata(&path).await.ok()?.is_file() {
+    let parent = path.parent()?;
+    let in_images = parent == images
+        || (cfg!(windows)
+            && parent.parent() == images.parent()
+            && parent.file_name()?.eq_ignore_ascii_case("images")
+            && fs::canonicalize(&images).await.ok()? == parent);
+    if !in_images || !fs::metadata(&path).await.ok()?.is_file() {
         return None;
     }
 
@@ -79,6 +85,19 @@ mod tests {
     use tempfile::tempdir;
 
     const JPEG: &[u8] = include_bytes!("../../test/images/thumbnail.jpg");
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn serves_images_from_mixed_case_images_directory() {
+        let root = tempdir().unwrap();
+        let store = Mutex::new(AssetStorage::create(root.path()).unwrap());
+        let images = root.path().join("Images");
+        fs::create_dir(&images).unwrap();
+        fs::write(images.join("thumbnail.jpg"), JPEG).unwrap();
+
+        let response = image_response(&store, "/thumbnail.jpg").await.unwrap();
+        assert_eq!(response.body(), JPEG);
+    }
 
     #[tokio::test]
     async fn serves_only_images_from_the_active_store() {
