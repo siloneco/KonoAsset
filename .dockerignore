@@ -1,0 +1,9 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!rust-toolchain.toml
+!src-backend/Cargo.lock
+!src-backend/Cargo.toml
+!src-backend/tauri/Cargo.toml
+!src-backend/crates/*/Cargo.toml
